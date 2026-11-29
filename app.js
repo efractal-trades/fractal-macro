@@ -350,7 +350,7 @@
     if(rows.length<8){el.append(div('note','L’historique de ce marché se construit semaine après semaine ('+rows.length+' semaine'+(rows.length>1?'s':'')+' pour l’instant).'));return;}
     const w=el.clientWidth||320,h=Math.max(160,Math.min(260,Math.round(window.innerHeight*0.26)));
     const P=rows.map(r=>[pd(r.date),num(r.am_net),num(r.lf_net)]);
-    const ext=d3.extent(P.flatMap(p=>[p[1],p[2]]));const y=d3.scaleLinear().domain(ext).nice().range([h-20,6]);
+    const ext=d3.extent(P.flatMap(p=>[p[1],p[2]]).filter(v=>v!=null));const y=d3.scaleLinear().domain(ext).nice().range([h-20,6]);
     const fk=v=>f0(v/1000)+'k';const ml=44,mr=8;
     const x=d3.scaleUtc().domain(d3.extent(P,p=>p[0])).range([ml,w-mr]);
     const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label','Historique des positions nettes');
@@ -358,7 +358,7 @@
     svg.append('g').attr('class','ax').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickFormat(fk)).select('.domain').remove();
     svg.append('g').attr('class','ax').attr('transform','translate(0,'+(h-20)+')').call(d3.axisBottom(x).ticks(d3.utcYear.every(1)).tickFormat(d=>String(d.getUTCFullYear())));
     if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','#555');
-    [[1,'var(--c0)',1.7],[2,'var(--c2)',1.3]].forEach(([k,c,sw])=>svg.append('path').attr('d',d3.line().x(p=>x(p[0])).y(p=>y(p[k]))(P)).style('fill','none').style('stroke',c).style('stroke-width',sw));
+    [[1,'var(--c0)',1.7],[2,'var(--c2)',1.3]].forEach(([k,c,sw])=>svg.append('path').attr('d',d3.line().defined(p=>p[k]!=null).x(p=>x(p[0])).y(p=>y(p[k]))(P)).style('fill','none').style('stroke',c).style('stroke-width',sw));
     const tip=div('tip');tip.hidden=true;el.append(tip);
     const vl=svg.append('line').attr('y1',6).attr('y2',h-20).style('stroke','var(--amb)').style('opacity',.5).style('display','none');
     svg.append('rect').attr('x',ml).attr('y',0).attr('width',Math.max(0,w-ml-mr)).attr('height',h).style('fill','transparent')
@@ -369,7 +369,7 @@
       .on('pointerleave',()=>{tip.hidden=true;vl.style('display','none');});});
   dash.draw('cotidx',el=>{el.replaceChildren();const rows=chRows();if(!rows||rows.length<8)return;
     const last=rows[rows.length-1],from=new Date(pd(last.date)-3*365.25*DAY),win=rows.filter(r=>pd(r.date)>=from);
-    [['am_net','Gérants d’actifs'],['lf_net','Fonds spéculatifs']].forEach(([k,lab])=>{const vs=win.map(r=>num(r[k]));const mn=d3.min(vs),mx=d3.max(vs),v=num(last[k]);
+    [['am_net','Gérants d’actifs'],['lf_net','Fonds spéculatifs']].forEach(([k,lab])=>{const vs=win.map(r=>num(r[k])).filter(v=>v!=null);if(!vs.length||num(last[k])==null)return;const mn=d3.min(vs),mx=d3.max(vs),v=num(last[k]);
       const pc=mx>mn?Math.round((v-mn)/(mx-mn)*100):50;
       const tag=pc>=90?' — extrême acheteur':pc<=10?' — extrême vendeur':'';
       const line=div('');line.append(Object.assign(document.createElement('b'),{textContent:lab+' : '}),document.createTextNode('net '+f0s(v)+' contrats, à '+pc+' % de sa fourchette sur '+(win.length>=150?'3 ans':Math.round(win.length/52*10)/10+' ans')+tag+'.'));el.append(line);});
