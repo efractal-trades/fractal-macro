@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261129d">
+<link rel="stylesheet" href="style.css?v=20261129e">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261129d" defer></script>
+<script src="app.js?v=20261129e" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -232,9 +232,9 @@
         <div class="pb"><p class="note top">Position nette des deux grands groupes, semaine après semaine. Ce qui compte : où se situe la position d'aujourd'hui par rapport à ses 3 dernières années. Tout en haut ou tout en bas de sa fourchette, c'est un positionnement extrême.</p>
         <div class="lg"><span><i class="k0"></i>Gérants d'actifs</span><span><i class="k2"></i>Fonds spéculatifs</span></div>
         <div data-draw="cothist">—</div><div class="txt" data-draw="cotidx"></div></div></div>
-      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="sentiment">SENTIMENT DES PARTICULIERS</span></b> <span>clients d'IG</span></div>
-        <div class="pb"><p class="note top">La part des particuliers acheteurs sur chaque marché. Les particuliers perdent en majorité : beaucoup de traders lisent ce chiffre à contre-courant. Une foule très chargée d'un côté n'est pas un signal d'entrée, c'est un contexte à mettre à côté de ton analyse.</p>
-        <div class="tw"><table><thead><tr><th>Marché</th><th>Acheteurs / vendeurs</th><th class="n">Acheteurs</th><th class="n">Sem. préc.</th><th>Lecture</th></tr></thead><tbody data-draw="sent"></tbody></table></div><div class="rd mu" data-draw="sentsrc"></div></div></div>
+      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="sentiment">SENTIMENT DES PARTICULIERS</span></b> <span>traders IG et investisseurs AAII</span></div>
+        <div class="pb"><p class="note top">Deux foules différentes : les traders particuliers à effet de levier (clients IG, % d'acheteurs) et les investisseurs particuliers américains (enquête AAII : part des haussiers parmi haussiers + baissiers, valable pour les actions US). La moyenne des deux résume l'humeur des particuliers. Beaucoup de pros la lisent à contre-courant : une foule très chargée d'un côté est un contexte, pas un signal d'entrée.</p><div class="txt" data-draw="aaii"></div>
+        <div class="tw"><table><thead><tr><th>Marché</th><th class="n">Traders IG</th><th class="n">Investisseurs AAII</th><th></th><th class="n">Moyenne</th><th class="n">Sem. préc.</th><th>Lecture</th></tr></thead><tbody data-draw="sent"></tbody></table></div><div class="rd mu" data-draw="sentsrc"></div></div></div>
     </div>
   </section>
 

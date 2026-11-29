@@ -375,12 +375,16 @@
       const line=div('');line.append(Object.assign(document.createElement('b'),{textContent:lab+' : '}),document.createTextNode('net '+f0s(v)+' contrats, à '+pc+' % de sa fourchette sur '+(win.length>=150?'3 ans':Math.round(win.length/52*10)/10+' ans')+tag+'.'));el.append(line);});
     el.append(div('mu','Dernier rapport : '+dlabel(last.date)+' '+last.date.slice(0,4)+' (positions du mardi, publiées le vendredi).'));});
   // ---------- sentiment des particuliers ----------
-  dash.draw('sent',el=>{const d=dash.data('sentiment');el.replaceChildren();if(d.status==="error"){errRow(el,5,'Indisponible.');return;}if(d.status!=="ok")return;
-    d.data.forEach(r=>{const tr=document.createElement('tr');const l=num(r.long)||0;
-      const bar=document.createElement('td');const b=div('bar2 ls');const f=document.createElement('i');f.style.width=l+'%';b.append(f);bar.append(b);
-      const lec=l>=70?'Foule très acheteuse':l<=30?'Foule très vendeuse':l>=55?'Plutôt acheteuse':l<=45?'Plutôt vendeuse':'Partagée';
-      tr.append(td(r.code+' · '+r.marche),bar,td(l+' %','n'),td(r.prev==null?'—':r.prev+' %','n mu'),td(lec,l>=70||l<=30?'am':'mu'));el.append(tr);});});
-  dash.draw('sentsrc',el=>{const d=dash.data('sentiment');el.textContent=d.status==="ok"&&d.data[0]?'Source : '+d.data[0].src+' · relevé du '+dlabel(d.data[0].date):'';});
+  dash.draw('sent',el=>{const d=dash.data('sentiment');el.replaceChildren();if(d.status==="error"){errRow(el,7,'Indisponible.');return;}if(d.status!=="ok")return;
+    d.data.filter(r=>r.code!=='_AAII').forEach(r=>{const tr=document.createElement('tr');const m=num(r.moy);const l=num(r.long),a=num(r.aaii),p=num(r.pmoy);
+      const bar=document.createElement('td');const b=div('bar2 ls');const f=document.createElement('i');f.style.width=(m||0)+'%';b.append(f);bar.append(b);
+      const lec=m>=70?'Foule très acheteuse':m<=30?'Foule très vendeuse':m>=55?'Plutôt acheteuse':m<=45?'Plutôt vendeuse':'Partagée';
+      tr.append(td(r.code+' · '+r.marche),td(l==null?'—':f0(l)+' %','n'),td(a==null?'—':f1(a)+' %','n'),bar,td(m==null?'—':(Number.isInteger(m)?f0(m):f1(m))+' %','n am'),td(p==null?'—':f1(p)+' %','n mu'),td(lec,m>=70||m<=30?'am':'mu'));el.append(tr);});});
+  dash.draw('aaii',el=>{const d=dash.data('sentiment');el.replaceChildren();if(d.status!=="ok")return;const r=d.data.find(x=>x.code==='_AAII');if(!r)return;
+    const ln=div('');ln.append(Object.assign(document.createElement('b'),{textContent:'Enquête AAII (semaine au '+dlabel(r.date)+') : '}),
+      document.createTextNode('haussiers '+f1(r.bull)+' % (moyenne historique '+f1(r.moy_bull)+'), neutres '+f1(r.neutre)+' % ('+f1(r.moy_neutre)+'), baissiers '+f1(r.bear)+' % ('+f1(r.moy_bear)+'). Part des haussiers parmi haussiers + baissiers : '+f1(r.ratio)+' % (moyenne '+f1(r.ratio_moy)+' %).'));
+    el.append(ln);});
+  dash.draw('sentsrc',el=>{const d=dash.data('sentiment');const r=d.status==="ok"?d.data.find(x=>x.code!=='_AAII'):null;el.textContent=r?'Sources : '+r.src+', relevé du '+dlabel(r.date)+' ; enquête hebdomadaire AAII (aaii.com).':'';});
   // ---------- prévisions des banques ----------
   dash.draw('banques',el=>{const d=dash.data('calendrier');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
     const t=today();const ev=d.data.filter(r=>Array.isArray(r.banques)&&r.banques.length&&r.date>=t).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
