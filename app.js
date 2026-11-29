@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -27,7 +27,7 @@
   const mlabel=s=>{const p=String(s).split("-");return MOIS[+p[1]-1]+" "+p[0];};
   const dlabel=s=>{const p=String(s).split("-");if(p.length<3)return String(s);const d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));return ["dim.","lun.","mar.","mer.","jeu.","ven.","sam."][d.getUTCDay()]+" "+(+p[2])+" "+MOIS[+p[1]-1];};
   const rc=r=>r==="Porteur"?"up":r==="Défavorable"?"dn":"am";
-  const pxf=v=>v==null?"—":(Math.abs(v)>=1000?f0(v):f2(v));
+  const f4=L.format(",.4f");const pxf=v=>v==null?"—":(Math.abs(v)>=1000?f0(v):Math.abs(v)<10?f4(v):f2(v));
   const ser=spec=>{const p=spec.split(":");const d=dash.data(p[0]);return {col:p[1],status:d.status,rows:d.status==="ok"?d.data:[]};};
   const td=(t,cls)=>{const e=document.createElement('td');e.textContent=t==null?'':String(t);if(cls)e.className=cls;return e;};
   const errRow=(el,n,msg)=>{const tr=document.createElement('tr');const c=document.createElement('td');c.colSpan=n;c.textContent=msg;tr.append(c);el.append(tr);};
@@ -85,6 +85,10 @@
     moymens:["Tendance 1 m / 3 m","Variation de la moyenne mensuelle du prix sur 1 et 3 mois : la tendance de fond, pas le mouvement des derniers jours."],
     piliers:["Ce que disent les indicateurs","Chaque indicateur est noté de −1 (frein) à +1 (soutien) selon sa variation sur 3 mois par rapport à ses variations habituelles. Il n'y a volontairement pas de total."],
     tankan:["Tankan","Grande enquête trimestrielle de la Banque du Japon auprès des entreprises. Elle guide ses décisions de taux."],
+    ecart:["Écart de taux","Différence de rendement entre deux pays (par exemple taux à 10 ans américain moins allemand). Quand l'écart s'élargit en faveur des États-Unis, l'argent va vers le dollar et EUR/USD baisse en général."],
+    paire:["Paire de devises","EUR/USD = combien de dollars pour 1 euro. Si la paire monte, l'euro se renforce face au dollar."],
+    dxy:["Indice dollar (DXY)","Valeur du dollar face à six devises, l'euro pesant pour plus de la moitié. Le graphique utilise l'indice large de la Fed, qui suit la même tendance."],
+    gilt:["Gilt","Obligation d'État britannique. Le taux du gilt à 10 ans est l'équivalent britannique du taux à 10 ans américain."],
     opep:["OPEP+","Les pays producteurs de pétrole (Arabie saoudite, Russie…) qui fixent ensemble leurs quotas de production. Moins de production = prix plus haut."]};
   const LABG={"Inflation (a/a)":"cpi","Taux directeur":"taux","Taux 10 ans":"y10","Taux réel 10 ans":"tauxreel","Chômage":"chomage","Prod. industrielle (a/a)":"ip","Conditions fin. (NFCI)":"nfci","Dollar (indice large)":"dollar","Bénéfices des entreprises (a/a)":"benef"};
   function gl(el,k){if(k&&GL[k]){el.dataset.g=k;el.classList.add('g');}return el;}
@@ -115,7 +119,7 @@
       imp.append(tag,document.createTextNode(' · '+r.impacts));b.append(div('rt',r.titre),imp,div('rr',r.etat));el.append(b);});});
 
   // ---------- moniteur ----------
-  const PXCOL={ES:"px_es",NQ:"px_nq",YM:"px_ym",FCE:"px_fce",FDAX:"px_fdax",FESX:"px_fesx",NKD:"px_nkd",CL:"px_cl",GC:"px_gc",SI:"px_si"};
+  const PXCOL={ES:"px_es",NQ:"px_nq",YM:"px_ym",FCE:"px_fce",FDAX:"px_fdax",FESX:"px_fesx",NKD:"px_nkd",CL:"px_cl",GC:"px_gc",SI:"px_si",EURUSD:"px_eurusd",GBPUSD:"px_gbpusd",DXY:"px_dxy"};
   const pc=(v,cls)=>td(v==null?'—':sgn(v,f1),'n '+(v>0?'up':v<0?'dn':'')+(cls?' '+cls:''));
   dash.draw('mon',el=>{const d=dash.data('indices'),m=dash.data('macro');el.replaceChildren();
     if(d.status==="error"){errRow(el,8,'Moniteur indisponible.');return;} if(d.status!=="ok")return;
@@ -130,10 +134,10 @@
         if(pts.length>1){const w=80,h=16,x=d3.scaleLinear().domain(d3.extent(pts,q=>q[0])).range([1,w-1]),y=d3.scaleLinear().domain(d3.extent(pts,q=>q[1])).range([h-1,1]);
           const svg=d3.select(sp).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label','Prix '+r.index+' sur 24 mois');
           svg.append('path').attr('d',d3.line().x(q=>x(q[0])).y(q=>y(q[1]))(pts)).style('fill','none').style('stroke','var(--amb)').style('stroke-width',1.2);}}
-      const c=["US","FR","DE","EZ","JP","MAT"].includes(r.country)?r.country:'US';tr.addEventListener('click',()=>go(c));
+      const c=["US","FR","DE","EZ","JP","MAT","UK","FX"].includes(r.country)?r.country:'US';tr.addEventListener('click',()=>go(c));
       el.append(tr);});});
-  const KEYS=["us_cpi","us_rate","us_y10","us_real","us_usd","ez_cpi","ez_rate","de_y10","fr_y10","jp_rate","jp_y10"];
-  const PFX={us:"US",ez:"ZE",de:"DE",fr:"FR",jp:"JP"};
+  const KEYS=["us_cpi","us_rate","us_y10","us_real","us_usd","ez_cpi","ez_rate","de_y10","fr_y10","uk_cpi","uk_rate","uk_y10","jp_rate","jp_y10"];
+  const PFX={us:"US",ez:"ZE",de:"DE",fr:"FR",jp:"JP",uk:"UK"};
   const goodCls=(r,c)=>r.good==null||c==null||Math.abs(c)<0.02?'':(r.good?'up':'dn');
   dash.draw('keyrates',el=>{const d=dash.data('snapshot');el.replaceChildren();
     if(d.status==="error"){errRow(el,3,'Indisponible.');return;} if(d.status!=="ok")return;
@@ -172,6 +176,14 @@
       svg.append('text').attr('x',0).attr('y',y+11).text(r.label).style('fill','var(--mut)').style('font-size','10.5px');
       svg.append('rect').attr('x',Math.min(x(0),x(v))).attr('y',y+3).attr('width',Math.abs(x(v)-x(0))).attr('height',rh-7).style('fill',v>=0?'var(--up)':'var(--dn)');
       svg.append('text').attr('x',w).attr('y',y+11).attr('text-anchor','end').text(sgn(v,f2)).style('fill','var(--fg)').style('font-size','10.5px');});});
+  // ---------- InvestingLive ----------
+  dash.draw('news',el=>{const d=dash.data('news');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
+    if(!d.data.length){el.textContent='Pas de résumé pour l’instant.';return;}
+    d.data.slice(0,8).forEach(n=>{const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));
+      const t=div('rr');t.append(document.createTextNode((n.resume||'')+' '));
+      const u=String(n.url||'');if(/^https:\/\/investinglive\.com\//.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Lire →';a.className='lnk';t.append(a);}
+      b.append(h,t);el.append(b);});
+    const s=div('rd mu','Source : investinglive.com (résumés écrits pour Fractal Macro).');el.append(s);});
   // ---------- anticipations de taux ----------
   const antCard=(r,mini)=>{const b=div('ant');const p=Math.max(0,Math.min(100,num(r.proba)||0));
     const h=div('anth');h.append(div('rt',r.banque),div('rd',dlabel(r.reunion)+' · taux actuel '+r.taux));b.append(h);
@@ -241,7 +253,7 @@
     const tmp=d3.select(el).append('svg').attr('width',10).attr('height',10);
     const meas=t=>{const n=tmp.append('text').style('font-size','11px').text(t);const l=n.node().getComputedTextLength();n.remove();return l;};
     let yr=null,mr=8,fR=v=>f0(v);
-    if(RP&&RP.length){yr=d3.scaleLinear().domain(d3.extent(RP,p=>p[1])).nice().range([h-20,6]);const big=yr.domain()[1]>=10000;fR=v=>big?f0(v/1000)+'k':f0(v);mr=Math.ceil(d3.max(yr.ticks(5).map(v=>meas(fR(v))))||20)+8;}
+    if(RP&&RP.length){yr=d3.scaleLinear().domain(d3.extent(RP,p=>p[1])).nice().range([h-20,6]);const big=yr.domain()[1]>=10000,small=yr.domain()[1]<10;fR=v=>big?f0(v/1000)+'k':small?f2(v):f0(v);mr=Math.ceil(d3.max(yr.ticks(5).map(v=>meas(fR(v))))||20)+8;}
     const ml=Math.ceil(d3.max(y.ticks(5).map(v=>meas(fL(v)+unit)))||20)+8;
     tmp.remove();
     const x=d3.scaleLinear().domain([0,months.length-1]).range([ml,w-mr]);

@@ -52,6 +52,7 @@
         <div class="pn"><div class="pt">CE QUE LE MARCHÉ ATTEND DES BANQUES CENTRALES</div><div class="pb" data-draw="antmini">—</div></div>
         <div class="pn"><div class="pt">PROCHAINES PUBLICATIONS <span>heure de Paris</span></div>
           <div class="pb tw"><table><thead><tr><th>Date</th><th>Heure</th><th>Événement</th><th class="n" data-g="consensus">Attendu</th></tr></thead><tbody data-draw="nextcal"></tbody></table></div></div>
+        <div class="pn"><div class="pt">CE QU'IL S'EST PASSÉ <span>résumés de l'actualité InvestingLive</span></div><div class="pb" data-draw="news">—</div></div>
         <div class="pn"><div class="pt">DERNIÈRE PUBLICATION</div><div class="pb txt" data-draw="lastnews">—</div></div>
       </div>
     </div>
@@ -65,15 +66,17 @@
       <button class="sk" data-c="DE" aria-selected="false">ALLEMAGNE</button>
       <button class="sk" data-c="EZ" aria-selected="false">ZONE EURO</button>
       <button class="sk" data-c="JP" aria-selected="false">JAPON</button>
+      <button class="sk" data-c="UK" aria-selected="false">ROYAUME-UNI</button>
+      <button class="sk" data-c="FX" aria-selected="false">DEVISES</button>
       <button class="sk" data-c="MAT" aria-selected="false">MATIÈRES PREMIÈRES</button>
     </div>
 
     <div class="grid" data-c="US">
       <div class="charts">
         <div class="pn"><div class="pt">INFLATION · FED · 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>CPI a/a</span><span><i class="k1"></i>Taux Fed</span><span><i class="k2"></i>10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:us_cpi,macro:us_rate,macro:us_y10" data-unit="%"></div></div></div>
-        <div class="pn"><div class="pt"><span class="tt" data-g="tauxreel">TAUX RÉEL 10 ANS</span> vs NASDAQ</div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux réel</span><span><i class="k2"></i>Nasdaq Composite (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_real" data-right="macro:px_nq" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="tauxreel">TAUX RÉEL 10 ANS</span> vs NASDAQ</b> </div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux réel</span><span><i class="k2"></i>Nasdaq Composite (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_real" data-right="macro:px_nq" data-unit="%"></div></div></div>
         <div class="pn"><div class="pt">CROISSANCE · EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. a/a</span><span><i class="k1"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:us_ip,macro:us_unemp" data-unit="%"></div></div></div>
-        <div class="pn"><div class="pt"><span class="tt" data-g="nfci">CONDITIONS FINANCIÈRES</span> vs S&amp;P 500</div><div class="pb"><div class="lg"><span><i class="k0"></i>NFCI (hausse = crédit plus serré)</span><span><i class="k2"></i>S&amp;P 500 (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_fci" data-right="macro:px_es"></div></div></div>
+        <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="nfci">CONDITIONS FINANCIÈRES</span> vs S&amp;P 500</b> </div><div class="pb"><div class="lg"><span><i class="k0"></i>NFCI (hausse = crédit plus serré)</span><span><i class="k2"></i>S&amp;P 500 (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_fci" data-right="macro:px_es"></div></div></div>
         <div class="pn"><div class="pt">S&amp;P 500 vs NASDAQ</div><div class="pb"><div class="lg"><span><i class="k0"></i>S&amp;P 500</span><span><i class="k2"></i>Nasdaq Composite, proche du Nasdaq 100 (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:px_es" data-right="macro:px_nq"></div></div></div>
       </div>
       <div class="stack">
@@ -147,7 +150,7 @@
 
     <div class="grid" data-c="MAT" hidden>
       <div class="charts">
-        <div class="pn"><div class="pt"><span class="tt" data-g="tauxreel">TAUX RÉEL US</span> vs OR</div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux réel 10 ans</span><span><i class="k2"></i>Or (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_real" data-right="macro:px_gc" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="tauxreel">TAUX RÉEL US</span> vs OR</b> </div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux réel 10 ans</span><span><i class="k2"></i>Or (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_real" data-right="macro:px_gc" data-unit="%"></div></div></div>
         <div class="pn"><div class="pt">DOLLAR vs ARGENT</div><div class="pb"><div class="lg"><span><i class="k0"></i>Dollar (indice large)</span><span><i class="k2"></i>Argent (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_usd" data-right="macro:px_si"></div></div></div>
         <div class="pn"><div class="pt">CROISSANCE US / ZONE EURO vs PÉTROLE</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. US a/a</span><span><i class="k1"></i>Prod. ind. zone euro a/a</span><span><i class="k2"></i>WTI (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_ip,macro:ez_ip" data-right="macro:px_cl" data-unit="%"></div></div></div>
       </div>
@@ -156,6 +159,35 @@
         <div class="pn" id="mat-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="MAT">—</div></div>
         <div class="pn" id="mat-geo"><div class="pt">CONTEXTE GÉOPOLITIQUE <span>importance actuelle</span></div><div class="pb" data-draw="geo">—</div></div>
         <div class="pn" id="mat-pil"><div class="pt">CE QUE DISENT LES INDICATEURS <span>−1 frein · +1 soutien</span></div><div class="pb"><p class="note top">Chaque ligne montre dans quel sens pousse un indicateur. Pas de total : la synthèse, c'est ton travail.</p><div class="pilh"><b>CL</b> Pétrole WTI</div><div class="pil" data-draw="pil" data-idx="CL"></div><div class="pilh"><b>GC</b> Or</div><div class="pil" data-draw="pil" data-idx="GC"></div><div class="pilh"><b>SI</b> Argent</div><div class="pil" data-draw="pil" data-idx="SI"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="UK" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt">INFLATION · BOE · GILT 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>CPI a/a</span><span><i class="k1"></i>Taux BoE</span><span><i class="k2"></i>Gilt 10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:uk_cpi,macro:uk_rate,macro:uk_y10" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">CROISSANCE · EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. a/a</span><span><i class="k1"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:uk_ip,macro:uk_unemp" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt"><b class="ttl">GBP/USD vs <span class="tt" data-g="ecart">ÉCART DE TAUX</span></b> </div><div class="pb"><div class="lg"><span><i class="k0"></i>Écart 10 ans États-Unis − Royaume-Uni</span><span><i class="k2"></i>GBP/USD (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:sp_us_uk_y10" data-right="macro:px_gbpusd" data-unit=" pt"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="UK">—</h4><div data-draw="prof" data-c="UK"></div></div></div>
+        <div class="pn" id="uk-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="UK">—</div></div>
+        <div class="pn" id="uk-stats"><div class="pt">STATISTIQUES</div><div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">Préc.</th><th class="n">3 m</th><th class="n">Date</th></tr></thead><tbody data-draw="stats" data-c="UK"></tbody></table></div></div>
+        <div class="pn" id="uk-pil"><div class="pt">CE QUE DISENT LES INDICATEURS <span>−1 frein · +1 soutien</span></div><div class="pb"><p class="note top">Chaque ligne montre dans quel sens pousse un indicateur sur la paire. Pas de total : la synthèse, c'est ton travail.</p><div class="pilh"><b>GBPUSD</b> Livre / dollar</div><div class="pil" data-draw="pil" data-idx="GBPUSD"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="FX" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt"><b class="ttl">EUR/USD vs <span class="tt" data-g="ecart">ÉCART DE TAUX</span></b> </div><div class="pb"><div class="lg"><span><i class="k0"></i>Écart 10 ans États-Unis − Allemagne</span><span><i class="k2"></i>EUR/USD (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:sp_us_de_y10" data-right="macro:px_eurusd" data-unit=" pt"></div></div></div>
+        <div class="pn"><div class="pt">GBP/USD vs ÉCART DE TAUX</div><div class="pb"><div class="lg"><span><i class="k0"></i>Écart 10 ans États-Unis − Royaume-Uni</span><span><i class="k2"></i>GBP/USD (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:sp_us_uk_y10" data-right="macro:px_gbpusd" data-unit=" pt"></div></div></div>
+        <div class="pn"><div class="pt">ÉCARTS DE TAUX DIRECTEURS</div><div class="pb"><div class="lg"><span><i class="k0"></i>Fed − BCE</span><span><i class="k1"></i>Fed − BoE</span></div><div class="chart" data-draw="lc" data-series="macro:sp_us_ez_rate,macro:sp_us_uk_rate" data-unit=" pt"></div></div></div>
+        <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="dollar">DOLLAR</span> vs TAUX FED</b> </div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux Fed</span><span><i class="k2"></i>Dollar, indice large de la Fed (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_rate" data-right="macro:px_dxy" data-unit="%"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="FX">—</h4><div data-draw="prof" data-c="FX"></div></div></div>
+        <div class="pn" id="fx-syn"><div class="pt">LES ÉCARTS EN BREF</div><div class="pb txt" data-draw="syn" data-c="FX">—</div></div>
+        <div class="pn" id="fx-ant"><div class="pt"><b class="ttl"><span class="tt" data-g="anticipations">ANTICIPATIONS DE TAUX</span></b> </div><div class="pb" data-draw="antmini">—</div></div>
+        <div class="pn" id="fx-pil"><div class="pt">CE QUE DISENT LES INDICATEURS <span>−1 frein · +1 soutien</span></div><div class="pb"><p class="note top">Chaque ligne montre dans quel sens pousse un indicateur sur la paire. Pas de total : la synthèse, c'est ton travail.</p><div class="pilh"><b>EURUSD</b> Euro / dollar</div><div class="pil" data-draw="pil" data-idx="EURUSD"></div><div class="pilh"><b>GBPUSD</b> Livre / dollar</div><div class="pil" data-draw="pil" data-idx="GBPUSD"></div><div class="pilh"><b>DXY</b> Indice dollar</div><div class="pil" data-draw="pil" data-idx="DXY"></div></div></div>
       </div>
     </div>
   </section>
@@ -175,9 +207,9 @@
 
   <section class="scr" id="pos" data-fn="pos" hidden>
     <div class="grid2">
-      <div class="pn"><div class="pt"><span class="tt" data-g="anticipations">ANTICIPATIONS DE TAUX</span> <span>ce que le marché a déjà intégré</span></div>
+      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="anticipations">ANTICIPATIONS DE TAUX</span></b> <span>ce que le marché a déjà intégré</span></div>
         <div class="pb"><p class="note top">Ce que les marchés de taux parient pour la prochaine réunion. Une décision déjà attendue à plus de 90 % ne surprend personne : ce qui fait bouger le marché, c'est le discours et les projections qui l'accompagnent.</p><div data-draw="ant">—</div></div></div>
-      <div class="pn"><div class="pt"><span class="tt" data-g="cot">POSITIONNEMENT DES GRANDS ACTEURS</span> <span>rapport COT de la CFTC</span></div>
+      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="cot">POSITIONNEMENT DES GRANDS ACTEURS</span></b> <span>rapport COT de la CFTC</span></div>
         <div class="pb"><p class="note top">Positions nettes (achats − ventes) en contrats. Quand un groupe est très chargé d'un côté, le carburant pour continuer dans ce sens s'épuise. Pas de données pour CAC, DAX et Euro Stoxx (cotés en Europe).</p>
         <div class="tw"><table><thead><tr><th>Marché</th><th data-g="groupe">Groupe</th><th class="n">Achats</th><th class="n">Ventes</th><th class="n">Net</th><th class="n">Δ net sem.</th><th class="n" data-g="netoi">Net / ouvert</th><th>Date</th></tr></thead><tbody data-draw="cot"></tbody></table></div></div></div>
     </div>
