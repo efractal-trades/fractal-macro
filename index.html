@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#111111">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Fractal Macro">
+<title>Fractal Macro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="style.css">
+<script src="d3.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="ft" id="terminal">
+  <div class="bar" role="tablist">
+    <div class="logo">FRACTAL MACRO</div>
+    <button class="fk" role="tab" data-fn="mon" aria-selected="true"><b>1</b>MONITEUR</button>
+    <button class="fk" role="tab" data-fn="pays" aria-selected="false"><b>2</b>PAYS</button>
+    <button class="fk" role="tab" data-fn="cal" aria-selected="false"><b>3</b>CALENDRIER</button>
+    <button class="fk" role="tab" data-fn="fiab" aria-selected="false"><b>4</b>FIABILITÉ</button>
+    <div class="hint" data-draw="maj">touches 1 à 4</div>
+  </div>
+  <div class="take"><span class="lbl">RÉGIME&gt;</span><span data-draw="take" data-c="ALL">—</span></div>
+
+  <section class="scr" id="mon" data-fn="mon">
+    <div class="grid">
+      <div class="pn">
+        <div class="pt">MONITEUR DES MARCHÉS <span>score macro 0–100 · biais swing</span></div>
+        <div class="tw"><table>
+          <thead><tr><th>Code</th><th>Marché</th><th class="n">Dernier</th><th class="n">1 m %</th><th class="n">3 m %</th><th class="n">Score</th><th class="n">Δ score 1 m</th><th>Régime</th><th>24 mois</th></tr></thead>
+          <tbody data-draw="mon"></tbody>
+        </table></div>
+        <p class="note pb">Cliquer sur une ligne ouvre la page du pays. « Dernier » = moyenne du dernier mois disponible (clôture mensuelle pour l'or et l'argent). CAC, DAX et Euro Stoxx : indices actions larges de l'OCDE (base 100), faute de source gratuite pour l'indice exact.</p>
+      </div>
+      <div class="stack">
+        <div class="pn"><div class="pt">TAUX ET DOLLAR <span>dernier · 3 m</span></div>
+          <div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">3 m</th></tr></thead><tbody data-draw="keyrates"></tbody></table></div></div>
+        <div class="pn"><div class="pt">PROCHAINES PUBLICATIONS <span>heure de Paris</span></div>
+          <div class="pb tw"><table><thead><tr><th>Date</th><th>Heure</th><th>Événement</th></tr></thead><tbody data-draw="nextcal"></tbody></table></div></div>
+        <div class="pn"><div class="pt">DERNIÈRE PUBLICATION</div><div class="pb txt" data-draw="lastnews">—</div></div>
+        <div class="pn"><div class="pt">CONTEXTE GÉOPOLITIQUE <span>importance actuelle</span></div><div class="pb" data-draw="geo">—</div></div>
+      </div>
+    </div>
+    <div class="pn prof" id="mon-prof"><div class="pt">LE MOT DU PROF <span>lecture du marché</span></div><div class="pb"><h4 data-draw="proft" data-c="ALL">—</h4><div data-draw="prof" data-c="ALL"></div></div></div>
+  </section>
+
+  <section class="scr" id="pays" data-fn="pays" hidden>
+    <div class="sub" role="tablist">
+      <button class="sk" data-c="US" aria-selected="true">ÉTATS-UNIS</button>
+      <button class="sk" data-c="FR" aria-selected="false">FRANCE</button>
+      <button class="sk" data-c="DE" aria-selected="false">ALLEMAGNE</button>
+      <button class="sk" data-c="EZ" aria-selected="false">ZONE EURO</button>
+      <button class="sk" data-c="JP" aria-selected="false">JAPON</button>
+      <button class="sk" data-c="MAT" aria-selected="false">MATIÈRES PREMIÈRES</button>
+    </div>
+
+    <div class="grid" data-c="US">
+      <div class="charts">
+        <div class="pn"><div class="pt">INFLATION · FED · 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>CPI a/a</span><span><i class="k1"></i>Taux Fed</span><span><i class="k2"></i>10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:us_cpi,macro:us_rate,macro:us_y10" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">TAUX RÉEL 10 ANS vs NASDAQ</div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux réel</span><span><i class="k2"></i>Nasdaq (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_real" data-right="macro:px_nq" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">CROISSANCE · EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. a/a</span><span><i class="k1"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:us_ip,macro:us_unemp" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">CONDITIONS FINANCIÈRES vs S&amp;P 500</div><div class="pb"><div class="lg"><span><i class="k0"></i>NFCI (hausse = crédit plus serré)</span><span><i class="k2"></i>S&amp;P 500 (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_fci" data-right="macro:px_es"></div></div></div>
+        <div class="pn"><div class="pt">SCORE ES · NQ vs S&amp;P 500</div><div class="pb"><div class="lg"><span><i class="k0"></i>Score ES</span><span><i class="k1"></i>Score NQ</span><span><i class="k2"></i>S&amp;P 500 (axe droit)</span></div><div class="chart" data-draw="lc" data-series="scores:ES,scores:NQ" data-right="macro:px_es" data-bands="1"></div></div></div>
+        <div class="pn"><div class="pt">SCORE YM · RTY vs DOW JONES</div><div class="pb"><div class="lg"><span><i class="k0"></i>Score YM</span><span><i class="k1"></i>Score RTY</span><span><i class="k2"></i>Dow Jones (axe droit)</span></div><div class="chart" data-draw="lc" data-series="scores:YM,scores:RTY" data-right="macro:px_ym" data-bands="1"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="US">—</h4><div data-draw="prof" data-c="US"></div></div></div>
+        <div class="pn" id="us-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="US">—</div></div>
+        <div class="pn" id="us-stats"><div class="pt">STATISTIQUES</div><div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">Préc.</th><th class="n">3 m</th><th class="n">Date</th></tr></thead><tbody data-draw="stats" data-c="US"></tbody></table></div></div>
+        <div class="pn" id="us-res"><div class="pt">RÉSULTATS D'ENTREPRISES <span>effet sur le score</span></div><div class="pb" data-draw="res" data-codes="ES NQ YM RTY">—</div></div>
+        <div class="pn" id="us-pil"><div class="pt">CE QUI PÈSE SUR LE SCORE <span>−1 à +1</span></div><div class="pb"><div class="pilh"><b>NQ</b> Nasdaq 100</div><div class="pil" data-draw="pil" data-idx="NQ"></div><div class="pilh"><b>RTY</b> Russell 2000</div><div class="pil" data-draw="pil" data-idx="RTY"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="FR" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt">INFLATION · BCE · OAT 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>IPCH France a/a</span><span><i class="k1"></i>Taux BCE</span><span><i class="k2"></i>OAT 10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:fr_cpi,macro:fr_rate,macro:fr_y10" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">CROISSANCE · EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. a/a</span><span><i class="k1"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:fr_ip,macro:fr_unemp" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">SCORE FCE vs ACTIONS FRANCE</div><div class="pb"><div class="lg"><span><i class="k0"></i>Score CAC 40</span><span><i class="k2"></i>Actions France OCDE (axe droit)</span></div><div class="chart" data-draw="lc" data-series="scores:FCE" data-right="macro:px_fce" data-bands="1"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="FR">—</h4><div data-draw="prof" data-c="FR"></div></div></div>
+        <div class="pn" id="fr-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="FR">—</div></div>
+        <div class="pn" id="fr-stats"><div class="pt">STATISTIQUES</div><div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">Préc.</th><th class="n">3 m</th><th class="n">Date</th></tr></thead><tbody data-draw="stats" data-c="FR"></tbody></table></div></div>
+        <div class="pn" id="fr-res"><div class="pt">RÉSULTATS D'ENTREPRISES <span>effet sur le score</span></div><div class="pb" data-draw="res" data-codes="FCE">—</div></div>
+        <div class="pn" id="fr-pil"><div class="pt">CE QUI PÈSE SUR LE SCORE <span>−1 à +1</span></div><div class="pb"><div class="pilh"><b>FCE</b> CAC 40</div><div class="pil" data-draw="pil" data-idx="FCE"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="DE" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt">INFLATION · BCE · BUND 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>IPCH Allemagne a/a</span><span><i class="k1"></i>Taux BCE</span><span><i class="k2"></i>Bund 10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:de_cpi,macro:de_rate,macro:de_y10" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">CROISSANCE · EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. a/a</span><span><i class="k1"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:de_ip,macro:de_unemp" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">SCORE FDAX vs ACTIONS ALLEMAGNE</div><div class="pb"><div class="lg"><span><i class="k0"></i>Score DAX</span><span><i class="k2"></i>Actions Allemagne OCDE (axe droit)</span></div><div class="chart" data-draw="lc" data-series="scores:FDAX" data-right="macro:px_fdax" data-bands="1"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="DE">—</h4><div data-draw="prof" data-c="DE"></div></div></div>
+        <div class="pn" id="de-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="DE">—</div></div>
+        <div class="pn" id="de-stats"><div class="pt">STATISTIQUES</div><div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">Préc.</th><th class="n">3 m</th><th class="n">Date</th></tr></thead><tbody data-draw="stats" data-c="DE"></tbody></table></div></div>
+        <div class="pn" id="de-res"><div class="pt">RÉSULTATS D'ENTREPRISES <span>effet sur le score</span></div><div class="pb" data-draw="res" data-codes="FDAX">—</div></div>
+        <div class="pn" id="de-pil"><div class="pt">CE QUI PÈSE SUR LE SCORE <span>−1 à +1</span></div><div class="pb"><div class="pilh"><b>FDAX</b> DAX</div><div class="pil" data-draw="pil" data-idx="FDAX"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="EZ" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt">INFLATION · BCE · BUND 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>IPCH zone euro a/a</span><span><i class="k1"></i>Taux BCE</span><span><i class="k2"></i>Bund 10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:ez_cpi,macro:ez_rate,macro:ez_y10" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">CROISSANCE · EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. a/a</span><span><i class="k1"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:ez_ip,macro:ez_unemp" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">SCORE FESX vs ACTIONS ZONE EURO</div><div class="pb"><div class="lg"><span><i class="k0"></i>Score Euro Stoxx 50</span><span><i class="k2"></i>Actions zone euro OCDE (axe droit, jusqu'à janv. 2026)</span></div><div class="chart" data-draw="lc" data-series="scores:FESX" data-right="macro:px_fesx" data-bands="1"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="EZ">—</h4><div data-draw="prof" data-c="EZ"></div></div></div>
+        <div class="pn" id="ez-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="EZ">—</div></div>
+        <div class="pn" id="ez-stats"><div class="pt">STATISTIQUES</div><div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">Préc.</th><th class="n">3 m</th><th class="n">Date</th></tr></thead><tbody data-draw="stats" data-c="EZ"></tbody></table></div></div>
+        <div class="pn" id="ez-res"><div class="pt">RÉSULTATS D'ENTREPRISES <span>effet sur le score</span></div><div class="pb" data-draw="res" data-codes="FESX">—</div></div>
+        <div class="pn" id="ez-pil"><div class="pt">CE QUI PÈSE SUR LE SCORE <span>−1 à +1</span></div><div class="pb"><div class="pilh"><b>FESX</b> Euro Stoxx 50</div><div class="pil" data-draw="pil" data-idx="FESX"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="JP" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt">INFLATION · BOJ · JGB 10 ANS</div><div class="pb"><div class="lg"><span><i class="k0"></i>CPI a/a</span><span><i class="k1"></i>Taux BoJ</span><span><i class="k2"></i>JGB 10 ans</span></div><div class="chart" data-draw="lc" data-series="macro:jp_cpi,macro:jp_rate,macro:jp_y10" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">EMPLOI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Chômage</span></div><div class="chart" data-draw="lc" data-series="macro:jp_unemp" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">SCORE NKD vs NIKKEI 225</div><div class="pb"><div class="lg"><span><i class="k0"></i>Score NKD</span><span><i class="k2"></i>Nikkei 225 (axe droit)</span></div><div class="chart" data-draw="lc" data-series="scores:NKD" data-right="macro:px_nkd" data-bands="1"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="JP">—</h4><div data-draw="prof" data-c="JP"></div></div></div>
+        <div class="pn" id="jp-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="JP">—</div></div>
+        <div class="pn" id="jp-stats"><div class="pt">STATISTIQUES</div><div class="pb tw"><table><thead><tr><th>Indicateur</th><th class="n">Dernier</th><th class="n">Préc.</th><th class="n">3 m</th><th class="n">Date</th></tr></thead><tbody data-draw="stats" data-c="JP"></tbody></table></div></div>
+        <div class="pn" id="jp-res"><div class="pt">RÉSULTATS D'ENTREPRISES <span>effet sur le score</span></div><div class="pb" data-draw="res" data-codes="NKD">—</div></div>
+        <div class="pn" id="jp-pil"><div class="pt">CE QUI PÈSE SUR LE SCORE <span>−1 à +1</span></div><div class="pb"><div class="pilh"><b>NKD</b> Nikkei 225</div><div class="pil" data-draw="pil" data-idx="NKD"></div></div></div>
+      </div>
+    </div>
+
+    <div class="grid" data-c="MAT" hidden>
+      <div class="charts">
+        <div class="pn"><div class="pt">TAUX RÉEL US vs OR</div><div class="pb"><div class="lg"><span><i class="k0"></i>Taux réel 10 ans</span><span><i class="k2"></i>Or (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_real" data-right="macro:px_gc" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">DOLLAR vs ARGENT</div><div class="pb"><div class="lg"><span><i class="k0"></i>Dollar (indice large)</span><span><i class="k2"></i>Argent (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_usd" data-right="macro:px_si"></div></div></div>
+        <div class="pn"><div class="pt">CROISSANCE US / ZONE EURO vs PÉTROLE</div><div class="pb"><div class="lg"><span><i class="k0"></i>Prod. ind. US a/a</span><span><i class="k1"></i>Prod. ind. zone euro a/a</span><span><i class="k2"></i>WTI (axe droit)</span></div><div class="chart" data-draw="lc" data-series="macro:us_ip,macro:ez_ip" data-right="macro:px_cl" data-unit="%"></div></div></div>
+        <div class="pn"><div class="pt">SCORES CL · GC · SI</div><div class="pb"><div class="lg"><span><i class="k0"></i>Pétrole</span><span><i class="k1"></i>Or</span><span><i class="k3"></i>Argent</span></div><div class="chart" data-draw="lc" data-series="scores:CL,scores:GC,scores:SI" data-colors="0,1,3" data-bands="1"></div></div></div>
+      </div>
+      <div class="stack">
+        <div class="pn prof"><div class="pt">LE MOT DU PROF</div><div class="pb"><h4 data-draw="proft" data-c="MAT">—</h4><div data-draw="prof" data-c="MAT"></div></div></div>
+        <div class="pn" id="mat-syn"><div class="pt">LES CHIFFRES EN BREF</div><div class="pb txt" data-draw="syn" data-c="MAT">—</div></div>
+        <div class="pn" id="mat-geo"><div class="pt">CONTEXTE GÉOPOLITIQUE <span>importance actuelle</span></div><div class="pb" data-draw="geo">—</div></div>
+        <div class="pn" id="mat-pil"><div class="pt">CE QUI PÈSE SUR LE SCORE <span>−1 à +1</span></div><div class="pb"><div class="pilh"><b>CL</b> Pétrole WTI</div><div class="pil" data-draw="pil" data-idx="CL"></div><div class="pilh"><b>GC</b> Or</div><div class="pil" data-draw="pil" data-idx="GC"></div><div class="pilh"><b>SI</b> Argent</div><div class="pil" data-draw="pil" data-idx="SI"></div></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="scr" id="cal" data-fn="cal" hidden>
+    <div class="pn"><div class="pt">CALENDRIER ÉCONOMIQUE <span>heure de Paris · mis à jour chaque dimanche et après chaque publication</span></div>
+      <div class="pb tw"><table><thead><tr><th>Date</th><th>Heure</th><th>Pays</th><th>Événement</th><th>Imp.</th><th>Actifs touchés</th><th>Statut</th><th>Résultat</th><th>Impact sur le score</th></tr></thead><tbody data-draw="cal"></tbody></table></div>
+    </div>
+  </section>
+
+  <section class="scr" id="fiab" data-fn="fiab" hidden>
+    <div class="pn"><div class="pt">LE SCORE A-T-IL MARCHÉ ? <span>depuis janv. 2023</span></div>
+      <div class="pb">
+        <p class="note top">Chaque mois, on prend le score (avec les chiffres publiés le mois suivant) et on regarde la performance du marché ensuite. Si le score sert, les mois porteurs doivent faire mieux que les mois défavorables.</p>
+        <select id="horizon" aria-label="Horizon"><option value="3 mois">Horizon 3 mois</option><option value="1 mois">Horizon 1 mois</option></select>
+        <div class="tw"><table><thead><tr><th>Code</th><th>Régime</th><th class="n">Mois</th><th class="n">Perf. moy.</th><th class="n">% positifs</th><th class="n">Corrélation</th><th>Verdict</th></tr></thead><tbody data-draw="bt"></tbody></table></div>
+        <p class="note">Verdict « Utile » : corrélation d'au moins 0,25 et mois porteurs nettement meilleurs que les défavorables. Échantillon court (environ 43 mois, fenêtres qui se chevauchent) : c'est un filtre de contexte, pas un signal d'entrée. Le Russell n'est pas testé faute d'historique de prix.</p>
+      </div>
+    </div>
+  </section>
+
+  <details><summary>MÉTHODE ET SOURCES</summary>
+    <p>Chaque pilier est noté de −1 à +1 selon sa variation sur 3 mois, comparée à ses variations habituelles depuis 2021. Pour les actions, une inflation, des taux, un dollar ou un chômage qui baissent sont positifs, une production industrielle qui accélère aussi. L'or et l'argent profitent de taux réels et d'un dollar en baisse, et d'une inflation en hausse. Le pétrole suit la croissance US et zone euro et le dollar. Score = 50 + 50 × moyenne pondérée des piliers.</p>
+    <p>Pour les indices américains, deux piliers « entreprises » s'ajoutent : la croissance des bénéfices des entreprises (BEA, trimestrielle, notée sur son niveau) et les résultats récents (saison de résultats du S&amp;P 500 et géants de la tech), notés de −1 à +1 à chaque publication et estompés sur 3 mois. Ce second pilier n'a pas d'historique : il n'entre pas dans le test de fiabilité. Les indices européens et le Nikkei ont aussi ce pilier (LVMH, SAP, ASML, TSMC, Advantest…).</p>
+    <p>Le pilier « contexte géopolitique » est un jugement de trader : chaque thème (guerre, élections, sanctions, restrictions commerciales) a un effet par marché et un poids d'importance actuelle de 0 à 1, réévalué à chaque mise à jour, car un même risque compte plus ou moins selon le moment. Il ne s'applique qu'au mois en cours et n'entre pas non plus dans le test.</p>
+    <p>Sources : FRED (Fed de St. Louis, séries OCDE), Eurostat, rateinflation.com (inflation japonaise), digrin.com (or et argent). Le CPI américain d'octobre 2025, jamais publié, est interpolé. Le mois en cours utilise les derniers chiffres disponibles. Outil d'aide à la lecture du contexte, pas un conseil en investissement.</p>
+  </details>
+</div>
+</body>
+</html>

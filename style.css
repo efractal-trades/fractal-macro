@@ -1,0 +1,107 @@
+[hidden]{display:none!important}
+:root{--font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+html,body{margin:0;background:#0b0b0b;min-height:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.ft{--bg:#111111;--pn:#161616;--ln:#2b2b2b;--fg:#f2f2f2;--mut:#a0a0a0;--amb:#f2f2f2;--ambd:#2a2a2a;--c0:#f2f2f2;--c1:#9e9e9e;--c2:#6fa8ff;--c3:#c9a0ff;--up:#4ade80;--dn:#f87171;
+  background:var(--bg);color:var(--fg);font-family:var(--font);font-size:13px;line-height:1.45;min-height:100vh;font-variant-numeric:tabular-nums;-webkit-text-size-adjust:100%}
+.ft *{box-sizing:border-box}
+.ft .am{color:var(--amb);font-weight:500}
+.ft .up{color:var(--up)}.ft .dn{color:var(--dn)}.ft .mu{color:var(--mut)}
+.ft .tag{display:inline-block;border:1px solid currentColor;font-size:11px;border-radius:4px;padding:0 6px}
+.ft .txt{white-space:normal;line-height:1.5}
+.ft .note{color:var(--mut);white-space:normal;margin:6px 0 0}
+.ft .note.top{margin-top:0}
+
+/* barre de commandes */
+.ft .bar{display:flex;align-items:stretch;border-bottom:1px solid var(--amb);overflow-x:auto;white-space:nowrap;position:sticky;top:0;z-index:5;background:var(--bg)}
+.ft .logo{background:var(--amb);color:#000;font-weight:700;padding:6px 10px;letter-spacing:.08em;display:flex;align-items:center}
+.ft .fk{background:none;border:0;border-right:1px solid var(--ln);color:var(--mut);font:inherit;padding:8px 12px;cursor:pointer}
+.ft .fk b{color:#000;background:var(--amb);padding:0 4px;margin-right:6px}
+.ft .fk[aria-selected="true"]{background:var(--ambd);color:#fff}
+.ft .bar .hint{margin-left:auto;color:var(--mut);padding:8px 10px}
+.ft .take{padding:6px 10px;border-bottom:1px solid var(--ln)}
+.ft .take .lbl{margin-right:8px;font-weight:700}
+.ft .scr{padding:8px}
+.ft .sub{display:flex;border-bottom:1px solid var(--ln);margin-bottom:8px;overflow-x:auto;white-space:nowrap}
+.ft .sk{background:none;border:0;border-right:1px solid var(--ln);color:var(--mut);font:inherit;padding:5px 10px;cursor:pointer}
+.ft .sk[aria-selected="true"]{color:#000;background:var(--amb)}
+
+/* panneaux */
+.ft .grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(250px,1fr);gap:8px}
+.ft .stack{display:flex;flex-direction:column;gap:8px;min-width:0}
+.ft .pn{border:1px solid var(--ln);background:var(--pn);min-width:0}
+.ft .pt{background:#141414;border-bottom:1px solid var(--ln);padding:3px 8px;font-weight:700;letter-spacing:.04em;display:flex;justify-content:space-between;gap:8px}
+.ft .pt span{color:var(--mut);font-weight:400}
+.ft .pb{padding:6px 8px}
+.ft .tw{overflow-x:auto}
+.ft table{width:100%;border-collapse:collapse}
+.ft th{color:var(--mut);font-weight:400;text-align:left;padding:5px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+.ft td{padding:6px 8px;border-bottom:1px solid #222;white-space:nowrap}
+.ft td.n,.ft th.n{text-align:right}
+.ft td.wrap{white-space:normal}
+.ft td.sep{border-bottom:1px solid var(--ln)}
+.ft tr.grp td{color:var(--mut);background:#1b1b1b;font-weight:500;font-size:11px;letter-spacing:.06em;padding:4px 8px}
+.ft tr.row{cursor:pointer}
+.ft tr.row:hover td{background:#1a1a1a}
+.ft select{background:#000;color:var(--fg);border:1px solid var(--ln);font:inherit;padding:4px 6px;margin:0 0 6px}
+.ft details{padding:6px 10px;border-top:1px solid var(--ln);color:var(--mut)}
+.ft details summary{cursor:pointer;color:var(--fg)}
+.ft details p{white-space:normal;margin:4px 0}
+
+/* résultats, géopolitique */
+.ft .res{border-bottom:1px solid #222;padding:6px 0}
+.ft .res:last-child{border-bottom:0}
+.ft .res .rt{font-weight:500}
+.ft .res .rd{color:var(--mut);font-size:12px}
+.ft .res .rr{white-space:normal;font-size:12.5px;margin:2px 0}
+
+/* mot du prof */
+.ft .prof h4{margin:2px 0 8px;font-size:15px;font-weight:500}
+.ft .prof p{margin:0;white-space:normal;line-height:1.65;font-size:14px;color:#dcdcdc}
+.ft #mon-prof{margin-top:8px}
+.ft .txtc{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px 24px;counter-reset:pp}
+.ft .txtc p{counter-increment:pp;padding-left:26px;position:relative}
+.ft .txtc p::before{content:counter(pp);position:absolute;left:0;top:1px;width:18px;height:18px;border-radius:50%;border:1px solid var(--mut);color:var(--mut);font-size:11px;line-height:17px;text-align:center}
+.ft .txtc.court p.plus{display:none}
+.ft .lire{margin-top:6px;background:none;border:1px solid var(--ln);color:var(--fg);font:inherit;font-size:12px;padding:4px 10px;border-radius:4px;cursor:pointer}
+
+/* graphiques */
+.ft .lg{display:flex;flex-wrap:wrap;gap:2px 12px;color:var(--mut);font-size:11px;margin-bottom:2px}
+.ft .lg i{display:inline-block;width:12px;height:2px;vertical-align:middle;margin-right:4px}
+.ft .k0{background:var(--c0)}.ft .k1{background:var(--c1)}.ft .k2{background:var(--c2)}.ft .k3{background:var(--c3)}
+.ft .chart{position:relative}
+.ft .chart svg{display:block;width:100%}
+.ft .chart .ax text{fill:var(--mut);font-size:11px;font-family:var(--font)}
+.ft .chart .ax path,.ft .chart .ax line{stroke:var(--ln)}
+.ft .chart .gr line{stroke:#1c1c1c}
+.ft .tip{position:absolute;pointer-events:none;background:#000;border:1px solid var(--amb);padding:4px 6px;font-size:11px;white-space:nowrap;z-index:2}
+.ft .tip .m{font-weight:700}
+.ft .pilh{color:var(--mut);margin:6px 0 2px}.ft .pilh b{color:var(--fg)}
+.ft .pil{min-height:40px}
+
+/* page pays : graphiques en haut, panneaux en dessous */
+.ft #pays .grid{grid-template-columns:minmax(0,1fr)}
+.ft #pays .charts{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.ft #pays .charts>.pn.main{grid-column:1 / -1;order:-1}
+.ft #pays .charts>.pn:not(.main){cursor:pointer}
+.ft #pays .charts>.pn:not(.main):hover{border-color:var(--mut)}
+.ft #pays .charts>.pn:not(.main) .lg{display:none}
+.ft #pays .charts>.pn:not(.main) .pt{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;font-size:11px}
+.ft #pays .stack>.prof{order:10}
+@media (min-width:1100px){
+  .ft #pays .charts.c1{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+  .ft #pays .charts.c2{grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,.65fr))}
+  .ft #pays .charts>.pn.main{grid-column:1}
+  .ft #pays .charts.r1>.pn.main{grid-row:1}
+  .ft #pays .charts.r2>.pn.main{grid-row:1 / span 2}
+  .ft #pays .charts.r3>.pn.main{grid-row:1 / span 3}
+  .ft #pays .charts>.pn.span2{grid-column:span 2}
+  .ft #pays .stack{flex-direction:row;flex-wrap:wrap;align-items:stretch}
+  .ft #pays .stack>.pn:not(.prof){flex:1 1 230px;max-height:420px;overflow:auto}
+  .ft #pays .stack>[id$="-stats"]{flex-grow:1.4}
+  .ft #pays .stack>.prof{flex:1 1 100%}
+}
+@media (max-width:860px){
+  .ft .grid{grid-template-columns:minmax(0,1fr)}
+  .ft .bar .hint{display:none}
+}
