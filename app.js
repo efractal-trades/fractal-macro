@@ -72,6 +72,7 @@
     dollar:["Dollar (indice large)","Valeur du dollar face à un panier de devises. Un dollar fort pèse sur l'or, le pétrole et les bénéfices des multinationales américaines."],
     benef:["Bénéfices des entreprises","Profits des entreprises américaines (BEA). Avec les taux, c'est la moitié de l'équation : prix d'une action = bénéfices × multiple."],
     multiple:["Multiple (PER)","Combien le marché paie pour 1 € de bénéfice. Il baisse quand les taux montent, même si les bénéfices ne changent pas."],
+    fourchette:['Fourchette des prévisions','La prévision la plus basse et la plus haute des économistes interrogés. Un chiffre à l’intérieur de la fourchette surprend peu ; un chiffre qui en sort est une vraie surprise et fait souvent bouger le marché fort.'],
     consensus:["Attendu (consensus)","La moyenne des prévisions des économistes avant la publication. C'est la référence à laquelle le marché compare le chiffre."],
     precedent:["Précédent","Le chiffre du mois (ou du trimestre) d'avant, parfois révisé au moment de la nouvelle publication."],
     surprise:["Surprise","L'écart entre le réel et l'attendu. Une inflation au-dessus de l'attendu est une mauvaise surprise pour les actions, même si elle baisse par rapport au mois d'avant."],
@@ -171,14 +172,14 @@
     return d.data.filter(r=>(!CF.pays||r.pays===CF.pays)&&(!CF.imp||(+r.importance||0)>=+CF.imp)&&(!CF.act||isAll(r)||codesOf(r).includes(CF.act))&&(CF.pub==='1'||r.statut!=="Publié"));}
 
   dash.draw('cal',el=>{const d=dash.data('calendrier');el.replaceChildren();
-    if(d.status==="error"){errRow(el,11,'Calendrier indisponible.');return;} if(d.status!=="ok")return;
+    if(d.status==="error"){errRow(el,12,'Calendrier indisponible.');return;} if(d.status!=="ok")return;
     const rows=calRows()||[];if(cfn)cfn.textContent=rows.length+' / '+d.data.length+' événements';
-    if(!rows.length){errRow(el,11,'Aucun événement ne correspond à ces filtres.');return;}
+    if(!rows.length){errRow(el,12,'Aucun événement ne correspond à ces filtres.');return;}
     rows.slice().sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).forEach(r=>{const tr=document.createElement('tr');
       if(r.statut==="Publié")tr.className='pub';
       const su=String(r.surprise||'');const sc=/^(au-dessus|en dessous|supérieur|inférieur)/i.test(su)?'surp':'';
       tr.append(td(dlabel(r.date),'am'),td(r.heure),td(r.pays),td(r.evenement,'wrap'),td(stars(r.importance),'am'),td(r.actifs,'mu'),
-        td(r.precedent||'—','n mu'),td(r.attendu||'—','n'),td(r.resultat||'—','n'+(r.resultat?' am':'')),td(su||'—','wrap '+sc),td(r.impact||'—','wrap'));el.append(tr);});});
+        td(r.precedent||'—','n mu'),td(r.attendu||'—','n'),td(r.fourchette||'—','n mu'),td(r.resultat||'—','n'+(r.resultat?' am':'')),td(su||'—','wrap '+sc),td(r.impact||'—','wrap'));el.append(tr);});});
   dash.draw('stats',el=>{const d=dash.data('snapshot');el.replaceChildren();
     if(d.status==="error"){errRow(el,5,'Statistiques indisponibles.');return;} if(d.status!=="ok")return;
     d.data.filter(r=>r.country===el.dataset.c).forEach(r=>{const tr=document.createElement('tr');const v=num(r.value),p=num(r.prev),c=num(r.chg3m),u=r.unit?' '+r.unit:'';
