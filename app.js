@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -155,9 +155,26 @@
     const pub=d.data.filter(r=>r.statut==="Publié").sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure));
     if(!pub.length){el.textContent='Aucune publication suivie pour l’instant. La première sera analysée ici après sa sortie.';return;}
     const r=pub[0];el.append(div('am',dlabel(r.date)+' '+r.heure+' · '+r.evenement),div('',(r.resultat?'Réel '+r.resultat:'')+(r.attendu?' · attendu '+r.attendu:'')+(r.surprise?' · '+r.surprise:'')),div('mu',r.impact||''));});
+  const LS={get(k,d){try{const v=localStorage.getItem('fm_'+k);return v==null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('fm_'+k,v);}catch(e){}}};
+  // ---------- filtres du calendrier ----------
+  const CF={pays:LS.get('cf_pays',''),imp:LS.get('cf_imp',''),act:LS.get('cf_act',''),pub:LS.get('cf_pub','1')};
+  const cfp=document.getElementById('cf-pays'),cfi=document.getElementById('cf-imp'),cfa=document.getElementById('cf-act'),cfu=document.getElementById('cf-pub'),cfn=document.getElementById('cf-n');
+  if(cfp){cfp.value=CF.pays;cfi.value=CF.imp;cfu.checked=CF.pub==='1';
+    [[cfp,'pays'],[cfi,'imp'],[cfa,'act']].forEach(([e,k])=>e.addEventListener('change',()=>{CF[k]=e.value;LS.set('cf_'+k,e.value);dash.draw('cal');}));
+    cfu.addEventListener('change',()=>{CF.pub=cfu.checked?'1':'0';LS.set('cf_pub',CF.pub);dash.draw('cal');});
+    document.getElementById('cf-raz').addEventListener('click',()=>{CF.pays=CF.imp=CF.act='';CF.pub='1';cfp.value=cfi.value=cfa.value='';cfu.checked=true;['pays','imp','act'].forEach(k=>LS.set('cf_'+k,''));LS.set('cf_pub','1');dash.draw('cal');});}
+  const codesOf=r=>String(r.actifs||'').toUpperCase().split(/[^A-Z0-9]+/).filter(c=>c&&c!=='TOUS');
+  const isAll=r=>/^\s*tous\b/i.test(String(r.actifs||''));
+  function calRows(){const d=dash.data('calendrier');if(d.status!=="ok")return null;
+    if(cfa&&cfa.options.length<=1){const set=new Set();d.data.forEach(r=>codesOf(r).forEach(c=>set.add(c)));
+      [...set].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cfa.append(o);});cfa.value=CF.act;if(cfa.value!==CF.act)CF.act='';}
+    return d.data.filter(r=>(!CF.pays||r.pays===CF.pays)&&(!CF.imp||(+r.importance||0)>=+CF.imp)&&(!CF.act||isAll(r)||codesOf(r).includes(CF.act))&&(CF.pub==='1'||r.statut!=="Publié"));}
+
   dash.draw('cal',el=>{const d=dash.data('calendrier');el.replaceChildren();
     if(d.status==="error"){errRow(el,11,'Calendrier indisponible.');return;} if(d.status!=="ok")return;
-    d.data.slice().sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).forEach(r=>{const tr=document.createElement('tr');
+    const rows=calRows()||[];if(cfn)cfn.textContent=rows.length+' / '+d.data.length+' événements';
+    if(!rows.length){errRow(el,11,'Aucun événement ne correspond à ces filtres.');return;}
+    rows.slice().sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).forEach(r=>{const tr=document.createElement('tr');
       if(r.statut==="Publié")tr.className='pub';
       const su=String(r.surprise||'');const sc=/^(au-dessus|en dessous|supérieur|inférieur)/i.test(su)?'surp':'';
       tr.append(td(dlabel(r.date),'am'),td(r.heure),td(r.pays),td(r.evenement,'wrap'),td(stars(r.importance),'am'),td(r.actifs,'mu'),
@@ -226,19 +243,41 @@
   document.querySelectorAll('[data-g]').forEach(x=>x.classList.add('g'));
 
   // ---------- graphiques ----------
+  let TF=LS.get('tf','W');if(!/^(W|M)$/.test(TF))TF='W';
+  let PER=LS.get('per','12');if(!/^(6|12|24|60)$/.test(PER))PER='12';
+  const tbs=[...document.querySelectorAll('.tb')];
+  const syncTb=()=>tbs.forEach(b=>b.setAttribute('aria-pressed',(b.dataset.tf?b.dataset.tf===TF:b.dataset.per===PER)?'true':'false'));
+  tbs.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tf){TF=b.dataset.tf;LS.set('tf',TF);}else{PER=b.dataset.per;LS.set('per',PER);}syncTb();redrawCharts();}));
+  syncTb();
+  const DAY=864e5;
+  const pd=s=>{const p=String(s).split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]||15));};
+  // points d'une série : mensuels (milieu du mois) et, en hebdo, clôtures du vendredi
+  function pointsOf(col){
+    const md=dash.data('macro'),wd=dash.data('hebdo');
+    const M=md.status==="ok"?md.data.map(r=>[pd(r.month),num(r[col]),'m']).filter(p=>p[1]!=null):[];
+    if(TF!=='W'||wd.status!=="ok")return M;
+    const W=wd.data.map(r=>[pd(r.week),num(r[col]),'w']).filter(p=>p[1]!=null);
+    if(W.length<8)return M.concat(W.filter(p=>!M.length||p[0]>M[M.length-1][0])).sort((a,b)=>a[0]-b[0]);
+    const near=t=>W.some(p=>Math.abs(p[0]-t)<21*DAY);
+    return M.filter(p=>!near(p[0])&&(p[0]<W[0][0]||p[0]>W[0][0])).concat(W).sort((a,b)=>a[0]-b[0]);
+  }
+  const fW=d=>{const s=d.toISOString().slice(0,10);return 'sem. au '+dlabel(s).replace(/^\S+ /,'')+' '+s.slice(0,4);};
   dash.draw('lc',el=>{
     if(!el.offsetParent){return;}
-    const left=(el.dataset.series||'').split(',').filter(Boolean).map(ser);
-    const right=el.dataset.right?ser(el.dataset.right):null;
-    const all=right?left.concat([right]):left;
+    const specs=(el.dataset.series||'').split(',').filter(Boolean),rspec=el.dataset.right||'';
     const cols=(el.dataset.colors||'0,1,2,3').split(',').map(Number);
     el.replaceChildren();
-    if(all.some(s=>s.status==="error")){el.append(div('note','Données indisponibles pour ce graphique.'));return;}
-    if(all.some(s=>s.status!=="ok")){el.textContent='—';return;}
-    const md=dash.data('macro');const months=md.data.map(r=>r.month);
-    const idx=new Map(months.map((m,i)=>[m,i]));
-    const pts=s=>s.rows.map(r=>[idx.get(r.month),num(r[s.col])]).filter(p=>p[0]!=null&&p[1]!=null);
-    const LP=left.map(pts),RP=right?pts(right):null;
+    const md=dash.data('macro');
+    if(md.status==="error"){el.append(div('note','Données indisponibles pour ce graphique.'));return;}
+    if(md.status!=="ok"){el.textContent='—';return;}
+    const colOf=sp=>sp.split(':')[1];
+    const allS=specs.map(colOf).concat(rspec?[colOf(rspec)]:[]);
+    const full=allS.map(pointsOf);
+    const tmax=d3.max(full.flat(),p=>+p[0])||Date.now();
+    const tmin=tmax-(+PER)*30.44*DAY;
+    const vis=full.map(ps=>{const i=ps.findIndex(p=>+p[0]>=tmin);return i<0?[]:ps.slice(Math.max(0,i-1));});
+    const LP=vis.slice(0,specs.length),RP=rspec?vis[vis.length-1]:null;
+    if(!LP.flat().length){el.append(div('note','Pas de donnée sur cette période.'));return;}
     const pn=el.closest('.pn'),ch=el.closest('.charts'),isMain=pn&&pn.classList.contains('main');
     const wide=window.innerWidth>=1100;
     const mH=Math.max(240,Math.min(400,Math.round(window.innerHeight*0.40)));
@@ -246,39 +285,50 @@
     const h=isMain?(wide?mH:280):(wide?Math.max(90,Math.floor((mH+58-8*(rws-1))/rws)-38):130);
     const w=el.clientWidth||320,isS=el.dataset.bands==="1",unit=el.dataset.unit||'';
     let ext=d3.extent(LP.flat(),p=>p[1]);
-    if(isS)ext=[0,100];else{const pad=(ext[1]-ext[0])*0.08||1;ext=[ext[0]-pad,ext[1]+pad];}
+    if(isS)ext=[0,100];else{const pad=(ext[1]-ext[0])*0.08||Math.abs(ext[0]*0.02)||1;ext=[ext[0]-pad,ext[1]+pad];}
     const y=d3.scaleLinear().domain(ext).nice().range([h-20,6]);
     const span=Math.abs(y.domain()[1]-y.domain()[0]);
-    const fL=v=>L.format(span<3?",.1f":",.0f")(v);
+    const big0=Math.max(Math.abs(y.domain()[0]),Math.abs(y.domain()[1]));
+    const NT=h<150?3:5;const prec=Math.min(3,d3.precisionFixed(d3.tickStep(y.domain()[0],y.domain()[1],NT)));
+    const fL=v=>big0>=10000?f0(v/1000)+'k':L.format(",."+prec+"f")(v);
     const tmp=d3.select(el).append('svg').attr('width',10).attr('height',10);
     const meas=t=>{const n=tmp.append('text').style('font-size','11px').text(t);const l=n.node().getComputedTextLength();n.remove();return l;};
     let yr=null,mr=8,fR=v=>f0(v);
-    if(RP&&RP.length){yr=d3.scaleLinear().domain(d3.extent(RP,p=>p[1])).nice().range([h-20,6]);const big=yr.domain()[1]>=10000,small=yr.domain()[1]<10;fR=v=>big?f0(v/1000)+'k':small?f2(v):f0(v);mr=Math.ceil(d3.max(yr.ticks(5).map(v=>meas(fR(v))))||20)+8;}
-    const ml=Math.ceil(d3.max(y.ticks(5).map(v=>meas(fL(v)+unit)))||20)+8;
+    if(RP&&RP.length){let re=d3.extent(RP,p=>p[1]);const pad=(re[1]-re[0])*0.05;yr=d3.scaleLinear().domain([re[0]-pad,re[1]+pad]).nice().range([h-20,6]);const big=yr.domain()[1]>=10000,small=yr.domain()[1]<10;fR=v=>big?f0(v/1000)+'k':small?f2(v):f0(v);mr=Math.ceil(d3.max(yr.ticks(NT).map(v=>meas(fR(v))))||20)+8;}
+    const ml=Math.ceil(d3.max(y.ticks(NT).map(v=>meas(fL(v)+unit)))||20)+8;
     tmp.remove();
-    const x=d3.scaleLinear().domain([0,months.length-1]).range([ml,w-mr]);
+    const x=d3.scaleUtc().domain([new Date(tmin),new Date(tmax)]).range([ml,w-mr]);
     const ttl=pn&&pn.querySelector('.pt')?pn.querySelector('.pt').textContent:'Graphique';
-    const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label',ttl+', mensuel depuis 2021');
-    svg.append('g').attr('class','gr').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(w-ml-mr)).tickFormat('')).select('.domain').remove();
-    svg.append('g').attr('class','ax').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickFormat(v=>fL(v)+unit)).select('.domain').remove();
-    if(yr)svg.append('g').attr('class','ax').attr('transform','translate('+(w-mr)+',0)').call(d3.axisRight(yr).ticks(5).tickFormat(fR)).select('.domain').remove();
-    const yrs=months.map((m,i)=>[m,i]).filter(d=>d[0].endsWith('-01'));const xt=w<420?yrs.filter((_,i)=>i%2===0):yrs;
-    svg.append('g').attr('class','ax').attr('transform','translate(0,'+(h-20)+')').call(d3.axisBottom(x).tickValues(xt.map(d=>d[1])).tickFormat(i=>months[i].slice(0,4)));
+    const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label',ttl+(TF==='W'?', hebdomadaire':', mensuel')+' sur '+PER+' mois');
+    const cl='cl'+Math.random().toString(36).slice(2,8);
+    svg.append('clipPath').attr('id',cl).append('rect').attr('x',ml).attr('y',0).attr('width',Math.max(0,w-ml-mr)).attr('height',h);
+    svg.append('g').attr('class','gr').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(NT).tickSize(-(w-ml-mr)).tickFormat('')).select('.domain').remove();
+    svg.append('g').attr('class','ax').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(NT).tickFormat(v=>fL(v)+unit)).select('.domain').remove();
+    if(yr)svg.append('g').attr('class','ax').attr('transform','translate('+(w-mr)+',0)').call(d3.axisRight(yr).ticks(NT).tickFormat(fR)).select('.domain').remove();
+    const nt=Math.max(2,Math.floor((w-ml-mr)/70));
+    const xf=+PER<=12?(d=>MOIS[d.getUTCMonth()]+(d.getUTCMonth()===0?' '+d.getUTCFullYear():'')):(+PER<=24?(d=>MOIS[d.getUTCMonth()]+' '+String(d.getUTCFullYear()).slice(2)):(d=>String(d.getUTCFullYear())));
+    const xt=+PER<=24?x.ticks(d3.utcMonth.every(+PER<=6?1:+PER<=12?2:4)):x.ticks(d3.utcYear.every(1));
+    svg.append('g').attr('class','ax').attr('transform','translate(0,'+(h-20)+')').call(d3.axisBottom(x).tickValues(xt.filter((_,i)=>xt.length<=nt||i%Math.ceil(xt.length/nt)===0)).tickFormat(xf));
     if(isS)[45,55].forEach(v=>svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(v)).attr('y2',y(v)).style('stroke',v===55?'var(--up)':'var(--dn)').style('stroke-dasharray','3,3').style('opacity',.7));
     else if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','#444');
     const line=sc=>d3.line().x(p=>x(p[0])).y(p=>sc(p[1]));
-    if(yr)svg.append('path').attr('d',line(yr)(RP)).style('fill','none').style('stroke','var(--c2)').style('stroke-width',1.3);
-    LP.forEach((p,i)=>svg.append('path').attr('d',line(y)(p)).style('fill','none').style('stroke',COL[cols[i]]).style('stroke-width',i===0?1.7:1.3));
+    const g=svg.append('g').attr('clip-path','url(#'+cl+')');
+    if(yr)g.append('path').attr('d',line(yr)(RP)).style('fill','none').style('stroke','var(--c2)').style('stroke-width',1.3);
+    LP.forEach((p,i)=>g.append('path').attr('d',line(y)(p)).style('fill','none').style('stroke',COL[cols[i]]).style('stroke-width',i===0?1.7:1.3));
     const tip=div('tip');tip.hidden=true;el.append(tip);
     const vl=svg.append('line').attr('y1',6).attr('y2',h-20).style('stroke','var(--amb)').style('opacity',.5).style('display','none');
     const names=pn?[...pn.querySelectorAll('.lg span')].map(s=>s.textContent.trim()):[];
+    const nearest=(ps,t)=>{if(!ps.length)return null;const i=d3.bisector(p=>p[0]).center(ps,t);const p=ps[i];return p&&Math.abs(p[0]-t)<(p[2]==='w'?5:20)*DAY?p:null;};
     svg.append('rect').attr('x',ml).attr('y',0).attr('width',Math.max(0,w-ml-mr)).attr('height',h).style('fill','transparent')
       .on('pointermove',ev=>{
-        const i=Math.max(0,Math.min(months.length-1,Math.round(x.invert(d3.pointer(ev)[0]))));
-        vl.attr('x1',x(i)).attr('x2',x(i)).style('display',null);tip.replaceChildren(div('m',mlabel(months[i])));
-        all.forEach((s,k)=>{const r=s.rows.find(r=>r.month===months[i]);const v=r?num(r[s.col]):null;const isR=!!right&&k===all.length-1;
-          tip.append(div('',(names[k]||s.col)+' : '+(v==null?'—':(isR?pxf(v):(isS?f0(v):f2(v)+(unit?' '+unit:'')))))); });
-        tip.hidden=false;const tw=tip.offsetWidth;let lx=x(i)+10;if(lx+tw>w)lx=x(i)-tw-10;tip.style.left=Math.max(0,lx)+'px';tip.style.top='6px';})
+        const t=x.invert(d3.pointer(ev)[0]);
+        const ref=vis.map(ps=>nearest(ps,t)).filter(Boolean).sort((a,b)=>(a[2]==='w'?0:1)-(b[2]==='w'?0:1))[0];
+        if(!ref){tip.hidden=true;vl.style('display','none');return;}
+        vl.attr('x1',x(ref[0])).attr('x2',x(ref[0])).style('display',null);
+        tip.replaceChildren(div('m',ref[2]==='w'?fW(ref[0]):mlabel(ref[0].toISOString().slice(0,7))));
+        vis.forEach((ps,k)=>{const p=nearest(ps,ref[0]);const v=p?p[1]:null;const isR=!!rspec&&k===vis.length-1;
+          tip.append(div('',(names[k]||allS[k])+' : '+(v==null?'—':(isR?pxf(v):(isS?f0(v):(Math.abs(v)>=1000?f0(v):f2(v))+(unit?' '+unit:''))))+(p&&p[2]==='m'&&TF==='W'?' (moy. du mois)':''))); });
+        tip.hidden=false;const tw=tip.offsetWidth;let lx=x(ref[0])+10;if(lx+tw>w)lx=x(ref[0])-tw-10;tip.style.left=Math.max(0,lx)+'px';tip.style.top='6px';})
       .on('pointerleave',()=>{tip.hidden=true;vl.style('display','none');});
   });
 

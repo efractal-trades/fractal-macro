@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=20261129">
 <script src="d3.min.js" defer></script>
-<script src="app.js" defer></script>
+<script src="app.js?v=20261129" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -69,6 +69,10 @@
       <button class="sk" data-c="UK" aria-selected="false">ROYAUME-UNI</button>
       <button class="sk" data-c="FX" aria-selected="false">DEVISES</button>
       <button class="sk" data-c="MAT" aria-selected="false">MATIÈRES PREMIÈRES</button>
+      <div class="tfbar" role="group" aria-label="Unité de temps et période des graphiques">
+        <span class="tfl">UT</span><button class="tb" data-tf="M" aria-pressed="false">Mensuel</button><button class="tb" data-tf="W" aria-pressed="true">Hebdo</button>
+        <span class="tfl">Période</span><button class="tb" data-per="6" aria-pressed="false">6 M</button><button class="tb" data-per="12" aria-pressed="true">1 an</button><button class="tb" data-per="24" aria-pressed="false">2 ans</button><button class="tb" data-per="60" aria-pressed="false">5 ans</button>
+      </div>
     </div>
 
     <div class="grid" data-c="US">
@@ -195,6 +199,14 @@
   <section class="scr" id="cal" data-fn="cal" hidden>
     <div class="pn"><div class="pt">CALENDRIER ÉCONOMIQUE <span>heure de Paris · mis à jour chaque dimanche et après chaque publication</span></div>
       <p class="note pb">Le marché ne réagit pas au chiffre, il réagit à l'écart entre le chiffre et ce qui était attendu : c'est la colonne « Surprise ».</p>
+      <div class="calf pb" role="group" aria-label="Filtres du calendrier">
+        <label>Pays <select id="cf-pays"><option value="">Tous</option><option value="US">États-Unis</option><option value="EZ">Zone euro</option><option value="FR">France</option><option value="DE">Allemagne</option><option value="UK">Royaume-Uni</option><option value="JP">Japon</option><option value="MAT">Matières premières</option></select></label>
+        <label>Importance <select id="cf-imp"><option value="">Toutes</option><option value="3">★★★ seulement</option><option value="2">★★ et plus</option></select></label>
+        <label>Actif <select id="cf-act"><option value="">Tous</option></select></label>
+        <label class="chk"><input type="checkbox" id="cf-pub" checked> Afficher les publiés</label>
+        <button type="button" class="tb" id="cf-raz">Réinitialiser</button>
+        <span class="mu" id="cf-n"></span>
+      </div>
       <div class="pb tw"><table><thead><tr><th>Date</th><th>Heure</th><th>Pays</th><th>Événement</th><th>Imp.</th><th>Actifs</th><th class="n" data-g="precedent">Précédent</th><th class="n" data-g="consensus">Attendu</th><th class="n">Réel</th><th data-g="surprise">Surprise</th><th>Lecture</th></tr></thead><tbody data-draw="cal"></tbody></table></div>
     </div>
   </section>
