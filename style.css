@@ -157,3 +157,6 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .calf select{background:#000;color:var(--fg);border:1px solid var(--ln);font:inherit;font-size:12px;padding:3px 6px}
 .calf .chk input{accent-color:var(--amb)}
 #cf-n{font-size:12px;margin-left:auto}
+.bar2.ls{min-width:120px;background:var(--dn);opacity:.85}
+.bar2.ls i{background:var(--up)}
+#ch-code{background:#000;color:var(--fg);border:1px solid var(--ln);font:inherit;font-size:11px;padding:1px 4px}

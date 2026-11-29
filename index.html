@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261129c">
+<link rel="stylesheet" href="style.css?v=20261129d">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261129c" defer></script>
+<script src="app.js?v=20261129d" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -212,6 +212,8 @@
   </section>
 
   <section class="scr" id="sem" data-fn="sem" hidden>
+    <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="banques">CE QUE PRÉVOIENT LES BANQUES</span></b> <span>avant les grosses publications</span></div>
+      <div class="pb"><p class="note top">Les prévisions des grandes banques pour les publications ★★★ à venir. Elles arrivent en général la veille ou l'avant-veille : la page se remplit au fil de la semaine.</p><div data-draw="banques">—</div></div></div>
     <div class="pn"><div class="pt">PLAN DE LA SEMAINE <span data-draw="semtitre">—</span></div>
       <div class="pb"><p class="note top">Pas de biais ici : les forces en présence, les news qui peuvent tout changer, et ce qu'il faut surveiller. Pose ensuite ton analyse technique par-dessus.</p>
       <div class="plan" data-draw="plan">—</div></div></div>
@@ -224,6 +226,15 @@
       <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="cot">POSITIONNEMENT DES GRANDS ACTEURS</span></b> <span>rapport COT de la CFTC</span></div>
         <div class="pb"><p class="note top">Positions nettes (achats − ventes) en contrats. Quand un groupe est très chargé d'un côté, le carburant pour continuer dans ce sens s'épuise. Pas de données pour CAC, DAX et Euro Stoxx (cotés en Europe).</p>
         <div class="tw"><table><thead><tr><th>Marché</th><th data-g="groupe">Groupe</th><th class="n">Achats</th><th class="n">Ventes</th><th class="n">Net</th><th class="n">Δ net sem.</th><th class="n" data-g="netoi">Net / ouvert</th><th>Date</th></tr></thead><tbody data-draw="cot"></tbody></table></div></div></div>
+    </div>
+    <div class="grid2">
+      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="cotindex">HISTORIQUE DU POSITIONNEMENT</span></b> <span><select id="ch-code" aria-label="Marché"></select></span></div>
+        <div class="pb"><p class="note top">Position nette des deux grands groupes, semaine après semaine. Ce qui compte : où se situe la position d'aujourd'hui par rapport à ses 3 dernières années. Tout en haut ou tout en bas de sa fourchette, c'est un positionnement extrême.</p>
+        <div class="lg"><span><i class="k0"></i>Gérants d'actifs</span><span><i class="k2"></i>Fonds spéculatifs</span></div>
+        <div data-draw="cothist">—</div><div class="txt" data-draw="cotidx"></div></div></div>
+      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="sentiment">SENTIMENT DES PARTICULIERS</span></b> <span>clients d'IG</span></div>
+        <div class="pb"><p class="note top">La part des particuliers acheteurs sur chaque marché. Les particuliers perdent en majorité : beaucoup de traders lisent ce chiffre à contre-courant. Une foule très chargée d'un côté n'est pas un signal d'entrée, c'est un contexte à mettre à côté de ton analyse.</p>
+        <div class="tw"><table><thead><tr><th>Marché</th><th>Acheteurs / vendeurs</th><th class="n">Acheteurs</th><th class="n">Sem. préc.</th><th>Lecture</th></tr></thead><tbody data-draw="sent"></tbody></table></div><div class="rd mu" data-draw="sentsrc"></div></div></div>
     </div>
   </section>
 

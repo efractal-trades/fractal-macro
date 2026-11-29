@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -37,7 +37,7 @@
   // ---------- navigation ----------
   const fks=[...document.querySelectorAll('.fk')],secs=[...document.querySelectorAll('section[data-fn]')];
   const sks=[...document.querySelectorAll('.sk')],grids=[...document.querySelectorAll('#pays .grid[data-c]')];
-  const redrawCharts=()=>requestAnimationFrame(()=>{dash.draw('lc');dash.draw('pil');});
+  const redrawCharts=()=>requestAnimationFrame(()=>{dash.draw('lc');dash.draw('pil');dash.draw('cothist');});
   function show(fn){fks.forEach(b=>b.setAttribute('aria-selected',b.dataset.fn===fn?'true':'false'));secs.forEach(s=>{s.hidden=s.dataset.fn!==fn;});
     try{history.replaceState(null,'','#'+fn);}catch(e){} redrawCharts();}
   function country(c){sks.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===c?'true':'false'));grids.forEach(g=>{g.hidden=g.dataset.c!==c;});redrawCharts();}
@@ -72,6 +72,9 @@
     dollar:["Dollar (indice large)","Valeur du dollar face à un panier de devises. Un dollar fort pèse sur l'or, le pétrole et les bénéfices des multinationales américaines."],
     benef:["Bénéfices des entreprises","Profits des entreprises américaines (BEA). Avec les taux, c'est la moitié de l'équation : prix d'une action = bénéfices × multiple."],
     multiple:["Multiple (PER)","Combien le marché paie pour 1 € de bénéfice. Il baisse quand les taux montent, même si les bénéfices ne changent pas."],
+    cotindex:['Positionnement extrême','On place la position nette d’aujourd’hui dans sa fourchette des 3 dernières années : 0 % = la position la plus vendeuse de la période, 100 % = la plus acheteuse. Au-dessus de 90 % ou en dessous de 10 %, le positionnement est extrême : il reste peu d’acheteurs (ou de vendeurs) pour pousser encore dans ce sens.'],
+    sentiment:['Sentiment des particuliers','La part des clients particuliers d’un courtier (ici IG) qui sont acheteurs sur un marché. Comme la majorité des particuliers perd de l’argent, beaucoup de traders lisent ce chiffre à contre-courant : une foule très acheteuse est un signe de fragilité, pas de force.'],
+    banques:['Prévisions des banques','Avant les grosses publications, les économistes des grandes banques (Goldman Sachs, JPMorgan…) publient leur prévision. Quand plusieurs banques sérieuses s’écartent du consensus dans le même sens, le risque de surprise de ce côté augmente.'],
     zone:['Zone attendue','La zone où se regroupe la majorité des prévisions des économistes (par ex. 50 à 80 k avec un consensus à 62 k). Un chiffre qui sort de cette zone est une vraie surprise, même s’il reste dans la fourchette complète (survole la case pour la voir).'],
     consensus:["Attendu (consensus)","La moyenne des prévisions des économistes avant la publication. C'est la référence à laquelle le marché compare le chiffre."],
     precedent:["Précédent","Le chiffre du mois (ou du trimestre) d'avant, parfois révisé au moment de la nouvelle publication."],
@@ -332,6 +335,60 @@
         tip.hidden=false;const tw=tip.offsetWidth;let lx=x(ref[0])+10;if(lx+tw>w)lx=x(ref[0])-tw-10;tip.style.left=Math.max(0,lx)+'px';tip.style.top='6px';})
       .on('pointerleave',()=>{tip.hidden=true;vl.style('display','none');});
   });
+
+  // ---------- historique COT ----------
+  const chSel=document.getElementById('ch-code');
+  const CHN={NQ:'Nasdaq 100',ES:'S&P 500',YM:'Dow Jones',RTY:'Russell 2000',NKD:'Nikkei',CL:'Pétrole',GC:'Or',SI:'Argent',EURUSD:'Euro',GBPUSD:'Livre'};
+  if(chSel)chSel.addEventListener('change',()=>{LS.set('ch_code',chSel.value);dash.draw('cothist');dash.draw('cotidx');});
+  const chRows=()=>{const d=dash.data('cothist');if(d.status!=="ok")return null;
+    const codes=[...new Set(d.data.map(r=>r.code))];
+    if(chSel&&chSel.options.length!==codes.length){chSel.replaceChildren();codes.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c+' · '+(CHN[c]||c);chSel.append(o);});
+      const want=LS.get('ch_code','NQ');chSel.value=codes.includes(want)?want:codes[0];}
+    const c=chSel?chSel.value:'NQ';return d.data.filter(r=>r.code===c).sort((a,b)=>a.date.localeCompare(b.date));};
+  dash.draw('cothist',el=>{el.replaceChildren();const rows=chRows();if(!rows){el.textContent=dash.data('cothist').status==="error"?'Indisponible.':'—';return;}
+    if(!el.offsetParent)return;
+    if(rows.length<8){el.append(div('note','L’historique de ce marché se construit semaine après semaine ('+rows.length+' semaine'+(rows.length>1?'s':'')+' pour l’instant).'));return;}
+    const w=el.clientWidth||320,h=Math.max(160,Math.min(260,Math.round(window.innerHeight*0.26)));
+    const P=rows.map(r=>[pd(r.date),num(r.am_net),num(r.lf_net)]);
+    const ext=d3.extent(P.flatMap(p=>[p[1],p[2]]));const y=d3.scaleLinear().domain(ext).nice().range([h-20,6]);
+    const fk=v=>f0(v/1000)+'k';const ml=44,mr=8;
+    const x=d3.scaleUtc().domain(d3.extent(P,p=>p[0])).range([ml,w-mr]);
+    const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label','Historique des positions nettes');
+    svg.append('g').attr('class','gr').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(w-ml-mr)).tickFormat('')).select('.domain').remove();
+    svg.append('g').attr('class','ax').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickFormat(fk)).select('.domain').remove();
+    svg.append('g').attr('class','ax').attr('transform','translate(0,'+(h-20)+')').call(d3.axisBottom(x).ticks(d3.utcYear.every(1)).tickFormat(d=>String(d.getUTCFullYear())));
+    if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','#555');
+    [[1,'var(--c0)',1.7],[2,'var(--c2)',1.3]].forEach(([k,c,sw])=>svg.append('path').attr('d',d3.line().x(p=>x(p[0])).y(p=>y(p[k]))(P)).style('fill','none').style('stroke',c).style('stroke-width',sw));
+    const tip=div('tip');tip.hidden=true;el.append(tip);
+    const vl=svg.append('line').attr('y1',6).attr('y2',h-20).style('stroke','var(--amb)').style('opacity',.5).style('display','none');
+    svg.append('rect').attr('x',ml).attr('y',0).attr('width',Math.max(0,w-ml-mr)).attr('height',h).style('fill','transparent')
+      .on('pointermove',ev=>{const t=x.invert(d3.pointer(ev)[0]);const i=d3.bisector(p=>p[0]).center(P,t);const p=P[i];
+        vl.attr('x1',x(p[0])).attr('x2',x(p[0])).style('display',null);
+        tip.replaceChildren(div('m','Rapport du '+dlabel(rows[i].date)+' '+rows[i].date.slice(0,4)),div('','Gérants d’actifs : '+f0s(p[1])),div('','Fonds spéculatifs : '+f0s(p[2])));
+        tip.hidden=false;const tw=tip.offsetWidth;let lx=x(p[0])+10;if(lx+tw>w)lx=x(p[0])-tw-10;tip.style.left=Math.max(0,lx)+'px';tip.style.top='6px';})
+      .on('pointerleave',()=>{tip.hidden=true;vl.style('display','none');});});
+  dash.draw('cotidx',el=>{el.replaceChildren();const rows=chRows();if(!rows||rows.length<8)return;
+    const last=rows[rows.length-1],from=new Date(pd(last.date)-3*365.25*DAY),win=rows.filter(r=>pd(r.date)>=from);
+    [['am_net','Gérants d’actifs'],['lf_net','Fonds spéculatifs']].forEach(([k,lab])=>{const vs=win.map(r=>num(r[k]));const mn=d3.min(vs),mx=d3.max(vs),v=num(last[k]);
+      const pc=mx>mn?Math.round((v-mn)/(mx-mn)*100):50;
+      const tag=pc>=90?' — extrême acheteur':pc<=10?' — extrême vendeur':'';
+      const line=div('');line.append(Object.assign(document.createElement('b'),{textContent:lab+' : '}),document.createTextNode('net '+f0s(v)+' contrats, à '+pc+' % de sa fourchette sur '+(win.length>=150?'3 ans':Math.round(win.length/52*10)/10+' ans')+tag+'.'));el.append(line);});
+    el.append(div('mu','Dernier rapport : '+dlabel(last.date)+' '+last.date.slice(0,4)+' (positions du mardi, publiées le vendredi).'));});
+  // ---------- sentiment des particuliers ----------
+  dash.draw('sent',el=>{const d=dash.data('sentiment');el.replaceChildren();if(d.status==="error"){errRow(el,5,'Indisponible.');return;}if(d.status!=="ok")return;
+    d.data.forEach(r=>{const tr=document.createElement('tr');const l=num(r.long)||0;
+      const bar=document.createElement('td');const b=div('bar2 ls');const f=document.createElement('i');f.style.width=l+'%';b.append(f);bar.append(b);
+      const lec=l>=70?'Foule très acheteuse':l<=30?'Foule très vendeuse':l>=55?'Plutôt acheteuse':l<=45?'Plutôt vendeuse':'Partagée';
+      tr.append(td(r.code+' · '+r.marche),bar,td(l+' %','n'),td(r.prev==null?'—':r.prev+' %','n mu'),td(lec,l>=70||l<=30?'am':'mu'));el.append(tr);});});
+  dash.draw('sentsrc',el=>{const d=dash.data('sentiment');el.textContent=d.status==="ok"&&d.data[0]?'Source : '+d.data[0].src+' · relevé du '+dlabel(d.data[0].date):'';});
+  // ---------- prévisions des banques ----------
+  dash.draw('banques',el=>{const d=dash.data('calendrier');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
+    const t=today();const ev=d.data.filter(r=>Array.isArray(r.banques)&&r.banques.length&&r.date>=t).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+    if(!ev.length){el.append(div('note','Pas encore de prévisions de banques pour les prochaines publications. Elles sont ajoutées la veille de chaque grosse news.'));return;}
+    ev.forEach(r=>{const c=div('res');c.append(div('rt',dlabel(r.date)+' '+r.heure+' · '+r.evenement),div('rd','Attendu '+(r.attendu||'—')+(r.zone?' · zone '+r.zone:'')+(r.precedent?' · précédent '+r.precedent:'')));
+      const tb=document.createElement('table');const tbo=document.createElement('tbody');
+      r.banques.forEach(bk=>{const tr=document.createElement('tr');tr.append(td(bk.banque,'am'),td(bk.prevision||'—','n'),td(bk.note||'','wrap mu'));tbo.append(tr);});
+      tb.append(tbo);const w2=div('tw');w2.append(tb);c.append(w2);el.append(c);});});
 
   // ---------- démarrage ----------
   const h=(location.hash||'').slice(1);
