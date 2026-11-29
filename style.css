@@ -105,3 +105,40 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
   .ft .grid{grid-template-columns:minmax(0,1fr)}
   .ft .bar .hint{display:none}
 }
+
+/* lexique au survol */
+.ft .g{text-decoration:underline dotted;text-decoration-color:#777;text-underline-offset:3px;cursor:help}
+.gtip{position:fixed;z-index:50;background:#000;color:#f2f2f2;border:1px solid #f2f2f2;padding:8px 10px;font:13px/1.5 var(--font);border-radius:4px;box-shadow:0 4px 18px rgba(0,0,0,.6)}
+.gtip b{display:block;margin-bottom:2px}
+.ft .lexi{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px 24px}
+.ft .lexe dt{font-weight:700;margin-bottom:2px}
+.ft .lexe dd{margin:0;color:#dcdcdc;line-height:1.55}
+/* anticipations */
+.ft .ant{border-bottom:1px solid #222;padding:8px 0}
+.ft .ant:last-child{border-bottom:0}
+.ft .anth{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.ft .antl{margin:4px 0 3px}
+.ft .bar2{height:6px;background:#262626;border-radius:3px;overflow:hidden;margin-bottom:4px}
+.ft .bar2 i{display:block;height:100%;background:var(--amb)}
+/* COT */
+.ft tr.sepTop td{border-top:1px solid var(--ln)}
+.ft .grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:8px}
+@media (max-width:1000px){.ft .grid2{grid-template-columns:minmax(0,1fr)}}
+/* calendrier */
+.ft tr.pub td{background:#141a14}
+.ft td.surp{font-weight:700}
+/* plan de la semaine */
+.ft .plan{display:grid;gap:10px}
+.ft .pz{border:1px solid var(--ln);background:#131313}
+.ft .pzh{padding:6px 10px;border-bottom:1px solid var(--ln);color:var(--mut)}
+.ft .pzh b{color:var(--fg);font-size:14px;margin-right:6px}
+.ft .pzg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0}
+.ft .pzb{padding:8px 10px;border-right:1px solid #222}
+.ft .pzb:last-child{border-right:0}
+.ft .pzt{font-size:11px;letter-spacing:.06em;color:var(--mut);text-transform:uppercase;margin-bottom:4px}
+.ft .pzb ul{margin:0;padding-left:16px}
+.ft .pzb li{margin-bottom:4px;line-height:1.45}
+.ft .pzb ul.up li::marker{color:var(--up)}
+.ft .pzb ul.dn li::marker{color:var(--dn)}
+@media (max-width:1000px){.ft .pzg{grid-template-columns:repeat(2,minmax(0,1fr))}.ft .pzb:nth-child(2){border-right:0}}
+@media (max-width:600px){.ft .pzg{grid-template-columns:minmax(0,1fr)}.ft .pzb{border-right:0;border-bottom:1px solid #222}}
