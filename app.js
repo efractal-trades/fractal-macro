@@ -47,29 +47,35 @@
   const DEF=fks.map(b=>b.dataset.fn);let KM={};
   const ordGet=()=>{try{const v=JSON.parse(localStorage.getItem('fm_tabs')||'null');return Array.isArray(v)?v:null;}catch(e){return null;}};
   const ordSet=v=>{try{if(v)localStorage.setItem('fm_tabs',JSON.stringify(v));else localStorage.removeItem('fm_tabs');}catch(e){}};
-  function renum(){const cur=[...bar.querySelectorAll('.fk')];KM={};cur.forEach((b,i)=>{b.querySelector('b').textContent=String(i+1);KM[String(i+1)]=b.dataset.fn;});}
+  function renum(){const cur=[...bar.querySelectorAll('.fk')];KM={};cur.forEach((b,i)=>{KM[String(i+1)]=b.dataset.fn;});}
   function applyOrder(ord){const ok=Array.isArray(ord)&&ord.length===DEF.length&&DEF.every(f=>ord.includes(f));
     (ok?ord:DEF).forEach(f=>{const b=fks.find(x=>x.dataset.fn===f);bar.insertBefore(b,hint);});renum();}
   applyOrder(ordGet());
-  bar.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault();},{passive:false});
   if(hint)hint.addEventListener('dblclick',()=>{ordSet(null);applyOrder(DEF);});
   let drag=null,suppress=false;
+  // Les mouvements sont suivis sur toute la page : déplacer l'onglet dans la barre
+  // lui fait perdre la capture du pointeur, d'où le blocage à une seule case.
+  const place=x=>{const b=drag.b;const cur=[...bar.querySelectorAll('.fk')].filter(o=>o!==b);
+    let ref=hint;for(const o of cur){const r=o.getBoundingClientRect();if(x<r.left+r.width/2){ref=o;break;}}
+    if(b.nextElementSibling!==ref)bar.insertBefore(b,ref);
+    const br=bar.getBoundingClientRect();if(x<br.left+30)bar.scrollLeft-=12;else if(x>br.right-30)bar.scrollLeft+=12;};
+  const finish=()=>{const st=drag;if(!st)return;clearTimeout(st.t);drag=null;
+    if(st.on){st.b.classList.remove('drag');bar.classList.remove('dragging');document.body.classList.remove('fkdrag');
+      suppress=true;setTimeout(()=>{suppress=false;},60);renum();ordSet([...bar.querySelectorAll('.fk')].map(x=>x.dataset.fn));}};
+  document.addEventListener('pointermove',e=>{const st=drag;if(!st||e.pointerId!==st.id)return;
+    if(!st.on){if(Math.abs(e.clientX-st.x)>8||Math.abs(e.clientY-st.y)>8){clearTimeout(st.t);drag=null;}return;}
+    e.preventDefault();place(e.clientX);},{passive:false});
+  document.addEventListener('pointerup',e=>{if(drag&&e.pointerId===drag.id)finish();});
+  document.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id&&!drag.on)finish();});
+  document.addEventListener('touchmove',e=>{if(drag&&drag.on){e.preventDefault();const t=e.touches[0];if(t)place(t.clientX);}},{passive:false});
+  document.addEventListener('touchend',()=>{if(drag&&drag.on)finish();});
+  document.addEventListener('touchcancel',()=>{if(drag&&drag.on)finish();});
   fks.forEach(b=>{
     b.addEventListener('pointerdown',e=>{if(e.button!==0)return;
       const st={b,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,t:0};
-      st.t=setTimeout(()=>{st.on=true;b.classList.add('drag');bar.classList.add('dragging');try{b.setPointerCapture(st.id);}catch(_){}
+      st.t=setTimeout(()=>{st.on=true;b.classList.add('drag');bar.classList.add('dragging');document.body.classList.add('fkdrag');
         if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}},280);
       drag=st;});
-    b.addEventListener('pointermove',e=>{const st=drag;if(!st||st.b!==b)return;
-      if(!st.on){if(Math.abs(e.clientX-st.x)>8||Math.abs(e.clientY-st.y)>8){clearTimeout(st.t);drag=null;}return;}
-      e.preventDefault();
-      const cur=[...bar.querySelectorAll('.fk')].filter(x=>x!==b);
-      let ref=hint;for(const x of cur){const r=x.getBoundingClientRect();if(e.clientX<r.left+r.width/2){ref=x;break;}}
-      if(b.nextElementSibling!==ref)bar.insertBefore(b,ref);});
-    const end=()=>{const st=drag;if(!st||st.b!==b)return;clearTimeout(st.t);drag=null;
-      if(st.on){b.classList.remove('drag');bar.classList.remove('dragging');suppress=true;setTimeout(()=>{suppress=false;},50);
-        renum();ordSet([...bar.querySelectorAll('.fk')].map(x=>x.dataset.fn));}};
-    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
     b.addEventListener('contextmenu',e=>{if(drag&&drag.b===b)e.preventDefault();});
     b.addEventListener('click',e=>{if(suppress){e.preventDefault();return;}show(b.dataset.fn);});
   });
