@@ -223,7 +223,7 @@
     const t=today(),lim=new Date(pd(t).getTime()+8*DAY).toISOString().slice(0,10);
     const ev=d.data.filter(r=>isEarn(r)&&r.date>=t&&r.date<=lim).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
     if(!ev.length){el.append(div('note','Aucun résultat majeur ni rendez-vous tech prévu dans les 7 prochains jours.'));return;}
-    ev.forEach(r=>{const b=div('res');b.append(div('rt',r.evenement),div('rd',dlabel(r.date)+' · '+(r.heure||'')+(r.actifs?' · '+r.actifs:'')+(r.statut==="Publié"?' · publié':'')));
+    ev.forEach(r=>{const b=div('res');b.append(div('rt',r.evenement),div('rd',dlabel(r.date)+(r.heure?' · '+r.heure:'')+(r.actifs?' · '+r.actifs:'')+(r.statut==="Publié"?' · publié':'')));
       const x=[r.attendu?'Attendu : '+r.attendu:'',r.resultat?'Réel : '+r.resultat:'',r.impact&&!/^Lecture complète/.test(r.impact)?r.impact:''].filter(Boolean).join(' · ');if(x)b.append(div('rr',x));el.append(b);});
     el.append(div('rd mu','Tirés du calendrier. Les grosses publications tech font souvent bouger NQ après la clôture US (22h).'));});
   dash.draw('earnlast',el=>{const d=dash.data('resultats');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
