@@ -174,15 +174,35 @@
       [...set].sort().forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;cfa.append(o);});cfa.value=CF.act;if(cfa.value!==CF.act)CF.act='';}
     return d.data.filter(r=>(!CF.pays||r.pays===CF.pays)&&(!CF.imp||(+r.importance||0)>=+CF.imp)&&(!CF.act||isAll(r)||codesOf(r).includes(CF.act))&&(CF.pub==='1'||r.statut!=="Publié"));}
 
+  const OPEN=new Set();
+  const surTag=su=>{su=String(su||'');if(!su)return['—',''];const hz=/hors (zone|fourchette)/i.test(su)?' !':'';
+    if(/^au-dessus|^supérieur/i.test(su))return['▲ Au-dessus'+hz,'surp up'];if(/^en dessous|^inférieur/i.test(su))return['▼ En dessous'+hz,'surp dn'];
+    if(/^conforme/i.test(su))return['= Conforme',''];return[su,''];};
+  const ell=(t,cls)=>{const c=td(t||'—',(cls||'')+' el');if(t)c.title=t;return c;};
+  function calDet(r){const tr=document.createElement('tr');tr.className='det';const c=document.createElement('td');c.colSpan=12;
+    const g=div('detg');const kv=(k,v)=>{if(!v)return;const b=div('kv');b.append(Object.assign(document.createElement('span'),{className:'mu',textContent:k}),Object.assign(document.createElement('span'),{textContent:v}));g.append(b);};
+    kv('Événement',r.evenement);kv('Heure',r.heure);kv('Actifs',r.actifs);kv('Précédent',r.precedent);kv('Attendu',r.attendu);kv('Zone attendue',r.zone);kv('Fourchette complète',r.fourchette);kv('Réel',r.resultat);kv('Surprise',r.surprise);
+    c.append(g);
+    if(r.impact){const l=div('detl');l.append(Object.assign(document.createElement('b'),{textContent:'Lecture : '}),document.createTextNode(r.impact));c.append(l);}
+    if(Array.isArray(r.banques)&&r.banques.length){const t=document.createElement('table');t.className='detb';const tb=document.createElement('tbody');
+      r.banques.forEach(bk=>{const x=document.createElement('tr');x.append(td(bk.banque,'am'),td(bk.prevision||'—','n'),td(bk.note||'','wrap mu'));tb.append(x);});t.append(tb);
+      const h=div('mu','Prévisions des banques');c.append(h,t);}
+    if(!r.impact&&!(r.banques&&r.banques.length)&&r.statut!=="Publié")c.append(div('mu','La lecture et les prévisions des banques s’afficheront ici avant et après la publication.'));
+    tr.append(c);return tr;}
   dash.draw('cal',el=>{const d=dash.data('calendrier');el.replaceChildren();
     if(d.status==="error"){errRow(el,12,'Calendrier indisponible.');return;} if(d.status!=="ok")return;
     const rows=calRows()||[];if(cfn)cfn.textContent=rows.length+' / '+d.data.length+' événements';
     if(!rows.length){errRow(el,12,'Aucun événement ne correspond à ces filtres.');return;}
     rows.slice().sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure)).forEach(r=>{const tr=document.createElement('tr');
-      if(r.statut==="Publié")tr.className='pub';
-      const su=String(r.surprise||'');const sc=/^(au-dessus|en dessous|supérieur|inférieur)/i.test(su)?'surp':'';
-      tr.append(td(dlabel(r.date),'am'),td(r.heure),td(r.pays),td(r.evenement,'wrap'),td(stars(r.importance),'am'),td(r.actifs,'mu'),
-        td(r.precedent||'—','n mu'),td(r.attendu||'—','n'),(()=>{const c=td(r.zone||'—','n');if(r.fourchette)c.title='Fourchette complète : '+r.fourchette;return c;})(),td(r.resultat||'—','n'+(r.resultat?' am':'')),td(su||'—','wrap '+sc),td(r.impact||'—','wrap'));el.append(tr);});});
+      tr.className='crow'+(r.statut==="Publié"?' pub':'');tr.tabIndex=0;tr.setAttribute('role','button');
+      const id=r.id||(r.date+r.evenement);const open=OPEN.has(id);tr.setAttribute('aria-expanded',open?'true':'false');
+      const [st,sc]=surTag(r.surprise);const extra=(r.impact||(r.banques&&r.banques.length))?'●':'';
+      const hr=String(r.heure||'').replace(/après la clôture.*/i,'ap. clôture').replace(/avant l.ouverture.*/i,'av. ouverture');
+      tr.append(td(dlabel(r.date),'am'),ell(hr),td(r.pays),ell(r.evenement),td(stars(r.importance),'am'),ell(r.actifs,'mu'),
+        ell(r.precedent,'n mu'),ell(r.attendu,'n'),(()=>{const c=ell(r.zone,'n');if(r.fourchette)c.title='Zone : '+(r.zone||'—')+' · fourchette complète : '+r.fourchette;return c;})(),ell(r.resultat,'n'+(r.resultat?' am':'')),td(st,sc),td((open?'▾':'▸')+(extra?' '+extra:''),'mu chev'));
+      const toggle=()=>{if(OPEN.has(id))OPEN.delete(id);else OPEN.add(id);dash.draw('cal');};
+      tr.addEventListener('click',toggle);tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}});
+      el.append(tr);if(open)el.append(calDet(r));});});
   dash.draw('stats',el=>{const d=dash.data('snapshot');el.replaceChildren();
     if(d.status==="error"){errRow(el,5,'Statistiques indisponibles.');return;} if(d.status!=="ok")return;
     d.data.filter(r=>r.country===el.dataset.c).forEach(r=>{const tr=document.createElement('tr');const v=num(r.value),p=num(r.prev),c=num(r.chg3m),u=r.unit?' '+r.unit:'';

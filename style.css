@@ -160,3 +160,15 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .bar2.ls{min-width:120px;background:var(--dn);opacity:.85}
 .bar2.ls i{background:var(--up)}
 #ch-code{background:#000;color:var(--fg);border:1px solid var(--ln);font:inherit;font-size:11px;padding:1px 4px}
+.ft table.calt{table-layout:fixed;width:100%}
+.calt col.c-d{width:84px}.calt col.c-h{width:74px}.calt col.c-p{width:46px}.calt col.c-i{width:52px}.calt col.c-a{width:110px}.calt col.c-v{width:92px}.calt col.c-s{width:128px}.calt col.c-x{width:34px}
+.ft .calt td.el{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ft .calt tr.crow{cursor:pointer}
+.ft .calt tr.crow:hover td,.ft .calt tr.crow:focus td{background:#1d1d1d;outline:none}
+.ft .calt td.surp.up{color:var(--up)}.ft .calt td.surp.dn{color:var(--dn)}
+.ft .calt td.chev{text-align:center}
+.ft .calt tr.det td{white-space:normal;background:#101010;padding:10px 14px 14px;border-bottom:1px solid var(--ln)}
+.detg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:6px 18px;margin-bottom:8px}
+.detg .kv{display:flex;flex-direction:column;gap:1px}.detg .kv .mu{font-size:11px}
+.detl{margin:6px 0 8px;line-height:1.45;max-width:1000px}
+.ft table.detb{width:auto;margin-top:4px}.ft table.detb td{padding:3px 10px 3px 0;border:0;white-space:normal}
