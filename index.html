@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261130b">
+<link rel="stylesheet" href="style.css?v=20261130c">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261130b" defer></script>
+<script src="app.js?v=20261130c" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -30,7 +30,7 @@
     <button class="fk" role="tab" data-fn="pos" aria-selected="false"><b>5</b>TAUX ET POSITIONS</button>
     <button class="fk" role="tab" data-fn="news" aria-selected="false"><b>6</b>NEWS</button>
     <button class="fk" role="tab" data-fn="lex" aria-selected="false"><b>7</b>LEXIQUE</button>
-    <div class="hint">touches 1 à 7</div>
+    <div class="hint" id="fk-hint" title="Double-clic : remettre l'ordre d'origine">touches 1 à 7 · maintenir un onglet pour le déplacer</div>
   </div>
   <div class="take"><span class="lbl">SEMAINE&gt;</span><span data-draw="take" data-c="ALL">—</span></div>
 
@@ -46,6 +46,7 @@
         <p class="note pb">Cliquer sur une ligne ouvre la page du pays. « Dernière clôture » = vraie clôture de l'indice (contrat le plus proche pour le pétrole, l'or et l'argent). « 1 m » et « 3 m » comparent des moyennes mensuelles : c'est la tendance de fond, pas le mouvement du jour. Pour CAC, DAX et Euro Stoxx, la tendance vient des indices actions de l'OCDE (pas de source gratuite pour l'historique exact).</p>
       </div>
         <div class="pn"><div class="pt">CONTEXTE GÉOPOLITIQUE <span>importance actuelle</span></div><div class="pb" data-draw="geo">—</div></div>
+        <div class="pn prof" id="mon-prof"><div class="pt">LE MOT DU PROF <span>lecture du marché</span></div><div class="pb"><h4 data-draw="proft" data-c="ALL">—</h4><div data-draw="prof" data-c="ALL"></div></div></div>
       </div>
       <div class="stack">
         <div class="pn"><div class="pt">TAUX ET DOLLAR <span>dernier · 3 m</span></div>
@@ -57,7 +58,6 @@
         <div class="pn"><div class="pt">DERNIÈRE PUBLICATION</div><div class="pb txt" data-draw="lastnews">—</div></div>
       </div>
     </div>
-    <div class="pn prof" id="mon-prof"><div class="pt">LE MOT DU PROF <span>lecture du marché</span></div><div class="pb"><h4 data-draw="proft" data-c="ALL">—</h4><div data-draw="prof" data-c="ALL"></div></div></div>
   </section>
 
   <section class="scr" id="pays" data-fn="pays" hidden>

@@ -42,10 +42,40 @@
     try{history.replaceState(null,'','#'+fn);}catch(e){} redrawCharts();}
   function country(c){sks.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===c?'true':'false'));grids.forEach(g=>{g.hidden=g.dataset.c!==c;});redrawCharts();}
   const go=c=>{show('pays');country(c);};
-  fks.forEach(b=>b.addEventListener('click',()=>show(b.dataset.fn)));
+  // ---------- onglets déplaçables (ordre gardé sur cet appareil) ----------
+  const bar=document.querySelector('.bar'),hint=document.getElementById('fk-hint');
+  const DEF=fks.map(b=>b.dataset.fn);let KM={};
+  const ordGet=()=>{try{const v=JSON.parse(localStorage.getItem('fm_tabs')||'null');return Array.isArray(v)?v:null;}catch(e){return null;}};
+  const ordSet=v=>{try{if(v)localStorage.setItem('fm_tabs',JSON.stringify(v));else localStorage.removeItem('fm_tabs');}catch(e){}};
+  function renum(){const cur=[...bar.querySelectorAll('.fk')];KM={};cur.forEach((b,i)=>{b.querySelector('b').textContent=String(i+1);KM[String(i+1)]=b.dataset.fn;});}
+  function applyOrder(ord){const ok=Array.isArray(ord)&&ord.length===DEF.length&&DEF.every(f=>ord.includes(f));
+    (ok?ord:DEF).forEach(f=>{const b=fks.find(x=>x.dataset.fn===f);bar.insertBefore(b,hint);});renum();}
+  applyOrder(ordGet());
+  bar.addEventListener('touchmove',e=>{if(drag&&drag.on)e.preventDefault();},{passive:false});
+  if(hint)hint.addEventListener('dblclick',()=>{ordSet(null);applyOrder(DEF);});
+  let drag=null,suppress=false;
+  fks.forEach(b=>{
+    b.addEventListener('pointerdown',e=>{if(e.button!==0)return;
+      const st={b,id:e.pointerId,x:e.clientX,y:e.clientY,on:false,t:0};
+      st.t=setTimeout(()=>{st.on=true;b.classList.add('drag');bar.classList.add('dragging');try{b.setPointerCapture(st.id);}catch(_){}
+        if(navigator.vibrate)try{navigator.vibrate(15);}catch(_){}},280);
+      drag=st;});
+    b.addEventListener('pointermove',e=>{const st=drag;if(!st||st.b!==b)return;
+      if(!st.on){if(Math.abs(e.clientX-st.x)>8||Math.abs(e.clientY-st.y)>8){clearTimeout(st.t);drag=null;}return;}
+      e.preventDefault();
+      const cur=[...bar.querySelectorAll('.fk')].filter(x=>x!==b);
+      let ref=hint;for(const x of cur){const r=x.getBoundingClientRect();if(e.clientX<r.left+r.width/2){ref=x;break;}}
+      if(b.nextElementSibling!==ref)bar.insertBefore(b,ref);});
+    const end=()=>{const st=drag;if(!st||st.b!==b)return;clearTimeout(st.t);drag=null;
+      if(st.on){b.classList.remove('drag');bar.classList.remove('dragging');suppress=true;setTimeout(()=>{suppress=false;},50);
+        renum();ordSet([...bar.querySelectorAll('.fk')].map(x=>x.dataset.fn));}};
+    b.addEventListener('pointerup',end);b.addEventListener('pointercancel',end);
+    b.addEventListener('contextmenu',e=>{if(drag&&drag.b===b)e.preventDefault();});
+    b.addEventListener('click',e=>{if(suppress){e.preventDefault();return;}show(b.dataset.fn);});
+  });
   sks.forEach(b=>b.addEventListener('click',()=>country(b.dataset.c)));
   document.addEventListener('keydown',e=>{if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
-    const m={"1":"mon","2":"pays","3":"cal","4":"sem","5":"pos","6":"news","7":"lex"}[e.key];if(m)show(m);});
+    const m=KM[e.key];if(m)show(m);});
 
   function arrange(ch,ps){const th=ps.filter(p=>!p.classList.contains('main'));const n=th.length;
     const cols=n<=3?1:2,rows=Math.max(1,Math.ceil(n/cols));
