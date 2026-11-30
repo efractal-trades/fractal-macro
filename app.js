@@ -45,7 +45,7 @@
   fks.forEach(b=>b.addEventListener('click',()=>show(b.dataset.fn)));
   sks.forEach(b=>b.addEventListener('click',()=>country(b.dataset.c)));
   document.addEventListener('keydown',e=>{if(e.target&&/^(SELECT|INPUT|TEXTAREA)$/.test(e.target.tagName))return;
-    const m={"1":"mon","2":"pays","3":"cal","4":"sem","5":"pos","6":"lex"}[e.key];if(m)show(m);});
+    const m={"1":"mon","2":"pays","3":"cal","4":"sem","5":"pos","6":"news","7":"lex"}[e.key];if(m)show(m);});
 
   function arrange(ch,ps){const th=ps.filter(p=>!p.classList.contains('main'));const n=th.length;
     const cols=n<=3?1:2,rows=Math.max(1,Math.ceil(n/cols));
@@ -218,6 +218,17 @@
       svg.append('rect').attr('x',Math.min(x(0),x(v))).attr('y',y+3).attr('width',Math.abs(x(v)-x(0))).attr('height',rh-7).style('fill',v>=0?'var(--up)':'var(--dn)');
       svg.append('text').attr('x',w).attr('y',y+11).attr('text-anchor','end').text(sgn(v,f2)).style('fill','var(--fg)').style('font-size','10.5px');});});
   // ---------- InvestingLive ----------
+  const isEarn=r=>/résultats|results|earnings|GTC|re:Invent|conférence|keynote/i.test(String(r.evenement||''));
+  dash.draw('earnup',el=>{const d=dash.data('calendrier');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
+    const t=today(),lim=new Date(pd(t).getTime()+8*DAY).toISOString().slice(0,10);
+    const ev=d.data.filter(r=>isEarn(r)&&r.date>=t&&r.date<=lim).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+    if(!ev.length){el.append(div('note','Aucun résultat majeur ni rendez-vous tech prévu dans les 7 prochains jours.'));return;}
+    ev.forEach(r=>{const b=div('res');b.append(div('rt',r.evenement),div('rd',dlabel(r.date)+' · '+(r.heure||'')+(r.actifs?' · '+r.actifs:'')+(r.statut==="Publié"?' · publié':'')));
+      const x=[r.attendu?'Attendu : '+r.attendu:'',r.resultat?'Réel : '+r.resultat:'',r.impact&&!/^Lecture complète/.test(r.impact)?r.impact:''].filter(Boolean).join(' · ');if(x)b.append(div('rr',x));el.append(b);});
+    el.append(div('rd mu','Tirés du calendrier. Les grosses publications tech font souvent bouger NQ après la clôture US (22h).'));});
+  dash.draw('earnlast',el=>{const d=dash.data('resultats');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
+    d.data.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6).forEach(r=>{const b=div('res');
+      b.append(div('rt',r.titre),div('rd',dlabel(r.date)+(r.impacts?' · '+r.impacts:'')),div('rr',r.resume||''));el.append(b);});});
   dash.draw('news',el=>{const d=dash.data('news');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
     if(!d.data.length){el.textContent='Pas de résumé pour l’instant.';return;}
     d.data.slice(0,8).forEach(n=>{const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));

@@ -172,3 +172,12 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .detg .kv{display:flex;flex-direction:column;gap:1px}.detg .kv .mu{font-size:11px}
 .detl{margin:6px 0 8px;line-height:1.45;max-width:1000px}
 .ft table.detb{width:auto;margin-top:4px}.ft table.detb td{padding:3px 10px 3px 0;border:0;white-space:normal}
+.newsg{display:grid;grid-template-columns:minmax(320px,1.15fr) minmax(300px,1fr) minmax(300px,1fr);gap:8px;align-items:stretch}
+.newsg>.pn,.newsg .ncol>.pn{margin:0}
+.newsg .ncol{display:flex;flex-direction:column;gap:8px}
+.nlive .fjw{display:flex;flex-direction:column;height:calc(100vh - 150px);min-height:420px;padding:0}
+.nlive iframe.fj{flex:1;width:100%;border:0;background:#111}
+.nlive .fjw .rd{padding:6px 10px;margin:0}
+.newsg [data-draw="news"],.newsg [data-draw="earnup"],.newsg [data-draw="earnlast"]{max-height:calc(100vh - 150px);overflow:auto}
+.newsg .ncol [data-draw]{max-height:calc(50vh - 95px)}
+@media (max-width:1100px){.newsg{grid-template-columns:1fr}.nlive .fjw{height:70vh}}

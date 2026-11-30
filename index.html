@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-src https://feed.financialjuice.com; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#111111">
@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261130">
+<link rel="stylesheet" href="style.css?v=20261130b">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261130" defer></script>
+<script src="app.js?v=20261130b" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -28,8 +28,9 @@
     <button class="fk" role="tab" data-fn="cal" aria-selected="false"><b>3</b>CALENDRIER</button>
     <button class="fk" role="tab" data-fn="sem" aria-selected="false"><b>4</b>SEMAINE</button>
     <button class="fk" role="tab" data-fn="pos" aria-selected="false"><b>5</b>TAUX ET POSITIONS</button>
-    <button class="fk" role="tab" data-fn="lex" aria-selected="false"><b>6</b>LEXIQUE</button>
-    <div class="hint">touches 1 à 6</div>
+    <button class="fk" role="tab" data-fn="news" aria-selected="false"><b>6</b>NEWS</button>
+    <button class="fk" role="tab" data-fn="lex" aria-selected="false"><b>7</b>LEXIQUE</button>
+    <div class="hint">touches 1 à 7</div>
   </div>
   <div class="take"><span class="lbl">SEMAINE&gt;</span><span data-draw="take" data-c="ALL">—</span></div>
 
@@ -235,6 +236,19 @@
       <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="sentiment">SENTIMENT DES PARTICULIERS</span></b> <span>traders IG et investisseurs AAII</span></div>
         <div class="pb"><p class="note top">Deux foules différentes : les traders particuliers à effet de levier (clients IG, % d'acheteurs) et les investisseurs particuliers américains (enquête AAII : part des haussiers parmi haussiers + baissiers, valable pour les actions US). La moyenne des deux résume l'humeur des particuliers. Beaucoup de pros la lisent à contre-courant : une foule très chargée d'un côté est un contexte, pas un signal d'entrée.</p><div class="txt" data-draw="aaii"></div>
         <div class="tw"><table><thead><tr><th>Marché</th><th class="n">Traders IG</th><th class="n">Investisseurs AAII</th><th></th><th class="n">Moyenne</th><th class="n">Sem. préc.</th><th>Lecture</th></tr></thead><tbody data-draw="sent"></tbody></table></div><div class="rd mu" data-draw="sentsrc"></div></div></div>
+    </div>
+  </section>
+
+  <section class="scr" id="news" data-fn="news" hidden>
+    <div class="newsg">
+      <div class="pn nlive"><div class="pt"><b class="ttl">EN DIRECT</b> <span>fil FinancialJuice (version gratuite, environ 15 s de décalage)</span></div>
+        <div class="pb fjw"><iframe class="fj" title="Fil d'actualité FinancialJuice en direct" src="https://feed.financialjuice.com/widgets/headlines.aspx?wtype=NEWS&amp;mode=Dark&amp;container=fj&amp;width=100%25&amp;height=100%25&amp;backC=111111&amp;fontC=c8c8c8" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe>
+        <p class="rd mu">Autre fil en direct : <a class="lnk" href="https://investinglive.com/" target="_blank" rel="noopener noreferrer">InvestingLive →</a></p></div></div>
+      <div class="pn"><div class="pt">CE QU'IL S'EST PASSÉ <span>résumés InvestingLive · mis à jour le dimanche et après chaque publication</span></div><div class="pb" data-draw="news">—</div></div>
+      <div class="ncol">
+        <div class="pn"><div class="pt">PROCHAINS RÉSULTATS ET RENDEZ-VOUS TECH <span>7 prochains jours</span></div><div class="pb" data-draw="earnup">—</div></div>
+        <div class="pn"><div class="pt">DERNIERS RÉSULTATS PUBLIÉS <span>effet estimé sur l'indice</span></div><div class="pb" data-draw="earnlast">—</div></div>
+      </div>
     </div>
   </section>
 
