@@ -190,3 +190,19 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .fk.drag b{background:#000;color:var(--amb)}
 .ft .bar .hint{cursor:default}
 .fkdrag{-webkit-user-select:none;user-select:none;cursor:grabbing}
+
+/* sentiment : barres verticales par jour */
+.ft .sentsel{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0}
+.ft .kup{background:var(--up)}.ft .kdn{background:var(--dn)}
+.ft .swrap{display:flex;gap:6px;margin:6px 0 10px}
+.ft .sax{display:flex;flex-direction:column;justify-content:space-between;height:200px;color:var(--mut);font-size:11px;text-align:right;min-width:34px}
+.ft .splot{position:relative;flex:1;display:flex;gap:4px;align-items:flex-start;overflow-x:auto}
+.ft .smid{position:absolute;left:0;right:0;top:100px;border-top:1px dashed #ffffff55;pointer-events:none;z-index:1}
+.ft .scol{flex:1 0 22px;max-width:56px;display:flex;flex-direction:column;align-items:stretch;outline:none}
+.ft .scol:focus-visible .sst{outline:1px solid var(--fg)}
+.ft .sst{height:200px;display:flex;flex-direction:column}
+.ft .ssh{background:var(--dn);opacity:.9;display:flex;align-items:flex-start;justify-content:center}
+.ft .slg{background:var(--up);opacity:.9;display:flex;align-items:flex-end;justify-content:center}
+.ft .sv{color:#000;font-size:10px;font-weight:600;padding:2px 0}
+.ft .sdt{color:var(--mut);font-size:10px;text-align:center;margin-top:3px}
+@media (max-width:600px){.ft table.sdtab th:nth-child(4),.ft table.sdtab td:nth-child(4){display:none}}
