@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261201c">
+<link rel="stylesheet" href="style.css?v=20261201d">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261201c" defer></script>
+<script src="app.js?v=20261201d" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -252,12 +252,15 @@
   </section>
 
   <section class="scr" id="news" data-fn="news" hidden>
+    <div class="nflt" role="group" aria-label="Mes actifs"><span class="mu">Mes actifs :</span><button class="tb" data-nf="ALL">Tout</button><button class="tb" data-nf="IDX">Nasdaq et S&amp;P 500</button><button class="tb" data-nf="MET">Or et argent</button><button class="tb" data-nf="CL">Pétrole</button><button class="tb" data-nf="EURUSD">EUR/USD</button><button class="tb" data-nf="GBPUSD">GBP/USD</button>
+      <button class="tb nnot" id="nnot" hidden>Notifications : désactivées</button><span class="mu nnote" id="nnote"></span></div>
     <div class="newsg">
       <div class="pn nlive"><div class="pt"><b class="ttl">EN DIRECT</b> <span>fil FinancialJuice (version gratuite, environ 15 s de décalage)</span></div>
         <div class="pb fjw"><iframe class="fj" title="Fil d'actualité FinancialJuice en direct" src="https://feed.financialjuice.com/widgets/headlines.aspx?wtype=NEWS&amp;mode=Dark&amp;container=fj&amp;width=100%25&amp;height=100%25&amp;backC=111111&amp;fontC=c8c8c8" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" loading="lazy"></iframe>
         <p class="rd mu">Autre fil en direct : <a class="lnk" href="https://investinglive.com/" target="_blank" rel="noopener noreferrer">InvestingLive →</a></p></div></div>
       <div class="pn"><div class="pt">CE QU'IL S'EST PASSÉ <span>résumés InvestingLive · mis à jour le dimanche et après chaque publication</span></div><div class="pb" data-draw="news">—</div></div>
       <div class="ncol">
+        <div class="pn"><div class="pt">PROCHAINES PUBLICATIONS POUR TES ACTIFS <span>7 prochains jours</span></div><div class="pb" data-draw="nextpub">—</div></div>
         <div class="pn"><div class="pt">PROCHAINS RÉSULTATS ET RENDEZ-VOUS TECH <span>7 prochains jours</span></div><div class="pb" data-draw="earnup">—</div></div>
         <div class="pn"><div class="pt">DERNIERS RÉSULTATS PUBLIÉS <span>effet estimé sur l'indice</span></div><div class="pb" data-draw="earnlast">—</div></div>
       </div>

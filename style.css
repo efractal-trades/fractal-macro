@@ -237,3 +237,9 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .avv{color:var(--fg);margin-bottom:2px}.ft .avl{color:var(--mut);margin-top:2px}
 .ft .antq{margin-top:6px;font-size:12px}.ft .antn{font-size:11px;margin-top:4px}
 @media (max-width:600px){.ft .antg{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.ft .antc{padding:6px}.ft .antr{gap:6px}.ft svg.aring{width:68px;height:68px}.ft .avt{height:52px;width:10px}.ft .antn{display:none}.ft .antq{font-size:11px}}
+
+/* NEWS : filtre « Mes actifs » et notifications */
+.ft .nflt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px}
+.ft .nflt .nnot{margin-left:auto}
+.ft .nflt .nnote{flex-basis:100%;font-size:11px}
+.ft .nflt .nnote:empty{display:none}

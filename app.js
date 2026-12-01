@@ -254,24 +254,79 @@
       svg.append('rect').attr('x',Math.min(x(0),x(v))).attr('y',y+3).attr('width',Math.abs(x(v)-x(0))).attr('height',rh-7).style('fill',v>=0?'var(--up)':'var(--dn)');
       svg.append('text').attr('x',w).attr('y',y+11).attr('text-anchor','end').text(sgn(v,f2)).style('fill','var(--fg)').style('font-size','10.5px');});});
   // ---------- InvestingLive ----------
+  // ---------- filtre « Mes actifs » (onglet NEWS) ----------
+  const NFG={IDX:['NQ','ES','YM','RTY'],MET:['GC','SI'],CL:['CL'],EURUSD:['EURUSD','DXY'],GBPUSD:['GBPUSD','DXY']};
+  const NFL={IDX:'Nasdaq et S&P 500',MET:'Or et argent',CL:'Pétrole',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
+  let NF=(LS.get('nf','')||'').split(',').filter(k=>NFG[k]);
+  const nfbtn=[...document.querySelectorAll('[data-nf]')];
+  const nfSync=()=>nfbtn.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nf==='ALL'?!NF.length:NF.includes(b.dataset.nf))));
+  nfSync();
+  nfbtn.forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.nf;if(k==='ALL')NF=[];else NF=NF.includes(k)?NF.filter(x=>x!==k):NF.concat(k);
+    LS.set('nf',NF.join(','));nfSync();['news','earnup','earnlast','nextpub'].forEach(n=>dash.draw(n));}));
+  const nfCodes=()=>NF.flatMap(k=>NFG[k]);
+  const nfOk=s=>{if(!NF.length)return true;const t=String(s||'');if(/tous/i.test(t))return true;const cs=t.split(/[\s,·]+/);return nfCodes().some(c=>cs.includes(c));};
+  const nfLabel=()=>NF.map(k=>NFL[k]).join(', ');
+  const nfNote=(el,n,tot)=>{if(NF.length)el.append(div('rd mu','Filtre « '+nfLabel()+' » : '+n+' sur '+tot+'.'));};
+  const locDay=(d=new Date())=>d.toLocaleDateString('sv-SE');
+  const evTime=r=>{const m=/^(\d{1,2}):(\d{2})/.exec(String(r.heure||''));if(!m)return null;const t=new Date(r.date+'T00:00:00');t.setHours(+m[1],+m[2],0,0);return t;};
+  dash.draw('nextpub',el=>{const d=dash.data('calendrier');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
+    const t=locDay(),lim=locDay(new Date(Date.now()+7*DAY));
+    const all=d.data.filter(r=>r.date>=t&&r.date<=lim&&num(r.importance)>=2&&!isEarn(r)).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+    const ev=all.filter(r=>nfOk(r.actifs));
+    if(!ev.length){el.append(div('note',NF.length?'Aucune publication importante pour '+nfLabel()+' dans les 7 prochains jours.':'Aucune publication importante dans les 7 prochains jours.'));return;}
+    ev.slice(0,10).forEach(r=>{const b=div('res');b.append(div('rt',(num(r.importance)>=3?'★★★ ':'★★ ')+r.evenement),div('rd',dlabel(r.date)+(r.heure?' · '+r.heure:'')+(r.actifs?' · '+r.actifs:'')));
+      const x=r.statut==='Publié'?['Réel : '+(r.resultat||'—'),r.surprise||''].filter(Boolean).join(' · '):[r.attendu?'Attendu : '+r.attendu:'',r.zone?'zone '+r.zone:''].filter(Boolean).join(' · ');
+      if(x)b.append(div('rr',x));el.append(b);});
+    nfNote(el,ev.length,all.length);});
   const isEarn=r=>/résultats|results|earnings|GTC|re:Invent|conférence|keynote/i.test(String(r.evenement||''));
   dash.draw('earnup',el=>{const d=dash.data('calendrier');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
     const t=today(),lim=new Date(pd(t).getTime()+8*DAY).toISOString().slice(0,10);
-    const ev=d.data.filter(r=>isEarn(r)&&r.date>=t&&r.date<=lim).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
-    if(!ev.length){el.append(div('note','Aucun résultat majeur ni rendez-vous tech prévu dans les 7 prochains jours.'));return;}
+    const ev=d.data.filter(r=>isEarn(r)&&r.date>=t&&r.date<=lim&&nfOk(r.actifs)).sort((a,b)=>(a.date+a.heure).localeCompare(b.date+b.heure));
+    if(!ev.length){el.append(div('note',NF.length?'Aucun résultat d\'entreprise pour '+nfLabel()+' dans les 7 prochains jours.':'Aucun résultat majeur ni rendez-vous tech prévu dans les 7 prochains jours.'));return;}
     ev.forEach(r=>{const b=div('res');b.append(div('rt',r.evenement),div('rd',dlabel(r.date)+(r.heure?' · '+r.heure:'')+(r.actifs?' · '+r.actifs:'')+(r.statut==="Publié"?' · publié':'')));
       const x=[r.attendu?'Attendu : '+r.attendu:'',r.resultat?'Réel : '+r.resultat:'',r.impact&&!/^Lecture complète/.test(r.impact)?r.impact:''].filter(Boolean).join(' · ');if(x)b.append(div('rr',x));el.append(b);});
     el.append(div('rd mu','Tirés du calendrier. Les grosses publications tech font souvent bouger NQ après la clôture US (22h).'));});
   dash.draw('earnlast',el=>{const d=dash.data('resultats');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
-    d.data.slice().sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6).forEach(r=>{const b=div('res');
+    const rs=d.data.filter(r=>nfOk(r.codes));if(!rs.length){el.append(div('note','Aucun résultat récent pour '+nfLabel()+'.'));return;}
+    rs.sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6).forEach(r=>{const b=div('res');
       b.append(div('rt',r.titre),div('rd',dlabel(r.date)+(r.impacts?' · '+r.impacts:'')),div('rr',r.resume||''));el.append(b);});});
   dash.draw('news',el=>{const d=dash.data('news');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
-    if(!d.data.length){el.textContent='Pas de résumé pour l’instant.';return;}
-    d.data.slice(0,8).forEach(n=>{const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));
+    const inN=!!el.closest('#news');const ns=d.data.filter(n=>!inN||nfOk(n.codes));if(!ns.length){el.textContent=NF.length&&inN?'Aucune actualité récente pour '+nfLabel()+'.':'Pas de résumé pour l’instant.';return;}
+    ns.slice(0,8).forEach(n=>{const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));
       const t=div('rr');t.append(document.createTextNode((n.resume||'')+' '));
       const u=String(n.url||'');if(/^https:\/\/investinglive\.com\//.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Lire →';a.className='lnk';t.append(a);}
       b.append(h,t);el.append(b);});
+    if(inN)nfNote(el,Math.min(8,ns.length),d.data.length);
     const s=div('rd mu','Source : investinglive.com (résumés écrits pour Fractal Macro).');el.append(s);});
+  // ---------- notifications (appli ouverte, sans serveur) ----------
+  (function(){const btn=document.getElementById('nnot'),note=document.getElementById('nnote');if(!btn)return;
+    if(!('Notification' in window)){if(note)note.textContent='Notifications non disponibles sur cet appareil (sur iPhone, Apple les réserve aux applis avec serveur).';return;}
+    btn.hidden=false;let on=LS.get('nnot')==='1'&&Notification.permission==='granted';
+    const sync=()=>{btn.setAttribute('aria-pressed',String(on));btn.textContent='Notifications : '+(on?'activées':'désactivées');
+      if(note)note.textContent=on?'Tant que Fractal Macro reste ouvert (même en arrière-plan), tu es prévenu pour tes actifs : nouvelle actualité, 10 min avant une publication, et à la sortie du chiffre.':'';};
+    sync();
+    btn.addEventListener('click',()=>{if(on){on=false;LS.set('nnot','0');sync();return;}
+      Notification.requestPermission().then(p=>{on=p==='granted';LS.set('nnot',on?'1':'0');sync();if(on)tick(true);}).catch(()=>{});});
+    const seenGet=k=>{try{return new Set(JSON.parse(LS.get(k,'[]')));}catch(e){return new Set();}};
+    const seenSet=(k,s)=>LS.set(k,JSON.stringify([...s].slice(-300)));
+    const notify=(title,body,tag)=>{try{new Notification(title,{body:String(body).slice(0,240),tag});}catch(e){}};
+    const tagOf=s=>{const cs=String(s||'').split(/[\s,·]+/);const k=Object.keys(NFG).find(g=>NFG[g].some(c=>cs.includes(c)));return k?NFL[k]:'Marchés';};
+    function tick(init){if(!on)return;Promise.all([load('news'),load('calendrier')]).then(()=>{
+      ['news','nextpub','earnup','cal'].forEach(n=>dash.draw(n));
+      const first=LS.get('nn_init')!=='1'||init;
+      const sn=seenGet('nn_news'),sp=seenGet('nn_pub'),sb=seenGet('nn_soon');
+      const nd=dash.data('news'),cd=dash.data('calendrier');
+      if(nd.status==='ok')nd.data.forEach(n=>{const k=n.url||n.resume;if(sn.has(k))return;sn.add(k);if(!first&&nfOk(n.codes))notify('Fractal Macro · '+tagOf(n.codes),n.resume,'n'+k);});
+      if(cd.status==='ok'){const now=Date.now();cd.data.forEach(r=>{if(num(r.importance)<2||!nfOk(r.actifs))return;
+        if(r.statut==='Publié'&&!sp.has(r.id)){sp.add(r.id);if(!first)notify('Publié · '+r.evenement,'Réel '+(r.resultat||'—')+(r.attendu?' · attendu '+r.attendu:'')+(r.surprise?' · '+r.surprise:''),'p'+r.id);}
+        const t=evTime(r);if(r.statut!=='Publié'&&t&&!sb.has(r.id)){const dt=t.getTime()-now;if(dt>0&&dt<=12*60*1000){sb.add(r.id);notify('Dans '+Math.max(1,Math.round(dt/60000))+' min · '+r.evenement,(r.heure||'')+(r.attendu?' · attendu '+r.attendu:'')+(r.zone?' (zone '+r.zone+')':''),'s'+r.id);}}});}
+      seenSet('nn_news',sn);seenSet('nn_pub',sp);seenSet('nn_soon',sb);LS.set('nn_init','1');});}
+    // vérifie toutes les minutes pour les rappels « dans 10 min », recharge les données toutes les 5 min
+    let n=0;setInterval(()=>{if(!on)return;n++;if(n%5===0)tick(false);else{const cd=dash.data('calendrier');if(cd.status!=='ok')return;
+      const sb=seenGet('nn_soon'),now=Date.now();cd.data.forEach(r=>{if(num(r.importance)<2||!nfOk(r.actifs)||r.statut==='Publié'||sb.has(r.id))return;const t=evTime(r);if(!t)return;const dt=t.getTime()-now;
+        if(dt>0&&dt<=12*60*1000){sb.add(r.id);notify('Dans '+Math.max(1,Math.round(dt/60000))+' min · '+r.evenement,(r.heure||'')+(r.attendu?' · attendu '+r.attendu:'')+(r.zone?' (zone '+r.zone+')':''),'s'+r.id);}});seenSet('nn_soon',sb);}},60000);
+    if(on)setTimeout(()=>tick(false),3000);
+  })();
   // ---------- anticipations de taux ----------
   const antCard=(r,mini)=>{const b=div('ant');const p=Math.max(0,Math.min(100,num(r.proba)||0));
     const h=div('anth');h.append(div('rt',r.banque),div('rd',dlabel(r.reunion)+' · taux actuel '+r.taux));b.append(h);
@@ -334,7 +389,7 @@
   // ---------- graphiques ----------
   let TF=LS.get('tf','W');if(!/^(W|M)$/.test(TF))TF='W';
   let PER=LS.get('per','12');if(!/^(6|12|24|60)$/.test(PER))PER='12';
-  const tbs=[...document.querySelectorAll('.tb')];
+  const tbs=[...document.querySelectorAll('.tfbar .tb')];
   const syncTb=()=>tbs.forEach(b=>b.setAttribute('aria-pressed',(b.dataset.tf?b.dataset.tf===TF:b.dataset.per===PER)?'true':'false'));
   tbs.forEach(b=>b.addEventListener('click',()=>{if(b.dataset.tf){TF=b.dataset.tf;LS.set('tf',TF);}else{PER=b.dataset.per;LS.set('per',PER);}syncTb();redrawCharts();}));
   syncTb();
