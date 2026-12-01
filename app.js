@@ -282,7 +282,25 @@
   dash.draw('antmini',el=>{const d=dash.data('anticipations');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
     d.data.forEach(r=>el.append(antCard(r,true)));});
   dash.draw('ant',el=>{const d=dash.data('anticipations');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
-    d.data.forEach(r=>el.append(antCard(r,false)));});
+    const g=div('antg');d.data.forEach(r=>g.append(antRing(r)));el.append(g);});
+  // carte compacte : cercle rempli à la probabilité du scénario, barre « Non » à gauche, « Oui » à droite
+  function antRing(r){const p=Math.max(0,Math.min(100,num(r.proba)||0));const NS='http://www.w3.org/2000/svg';
+    const c=div('antc');const hd=div('anth');hd.append(Object.assign(document.createElement('b'),{textContent:r.banque}),div('mu',dlabel(r.reunion)+' · taux actuel '+(r.taux||'—')));
+    const vbar=(v,lab,cls)=>{const w=div('avb');const t=div('avt');const f=div('avf '+cls);f.style.height=v+'%';t.append(f);w.append(div('avv',f0(v)+' %'),t,div('avl',lab));return w;};
+    const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 100 100');svg.setAttribute('class','aring');svg.setAttribute('role','img');
+    svg.setAttribute('aria-label',f0(p)+' % de probabilité : '+(r.scenario||''));
+    const C=2*Math.PI*40;const bg=document.createElementNS(NS,'circle');const fg=document.createElementNS(NS,'circle');
+    [bg,fg].forEach(e=>{e.setAttribute('cx','50');e.setAttribute('cy','50');e.setAttribute('r','40');e.setAttribute('fill','none');e.setAttribute('stroke-width','12');});
+    bg.setAttribute('class','arbg');fg.setAttribute('class','arfg');fg.setAttribute('stroke-dasharray',(C*p/100).toFixed(1)+' '+C.toFixed(1));fg.setAttribute('transform','rotate(-90 50 50)');
+    const tx=document.createElementNS(NS,'text');tx.setAttribute('x','50');tx.setAttribute('y','56');tx.setAttribute('text-anchor','middle');tx.setAttribute('class','artx');tx.textContent=f0(p)+' %';
+    svg.append(bg,fg,tx);
+    const row=div('antr');row.append(vbar(100-p,'Non','no'),svg,vbar(p,'Oui','yes'));
+    const sc=String(r.scenario||'');const q=div('antq');q.append(Object.assign(document.createElement('b'),{textContent:'Oui = '}),document.createTextNode(sc));
+    const nn=div('antq mu');nn.textContent='Non = '+String(r.autre||'').split(':')[0].split('.')[0].trim().toLowerCase();
+    c.append(hd,row,q,nn);
+    if(r.suite)c.append(div('antn mu',r.suite));
+    c.title=(r.autre||'')+(r.source?' — Source : '+r.source:'');
+    return c;}
   // ---------- COT ----------
   const f0s=v=>v==null?'—':(v>0?'+':v<0?'−':'')+f0(Math.abs(v));
   dash.draw('cot',el=>{const d=dash.data('cot');el.replaceChildren();if(d.status==="error"){errRow(el,8,'Indisponible.');return;} if(d.status!=="ok")return;
