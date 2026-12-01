@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -444,7 +444,7 @@
   // ---------- sentiment des particuliers ----------
   const SA={NQ:'Nasdaq 100',ES:'S&P 500',GC:'Or',SI:'Argent',CL:'Pétrole WTI',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
   let SACT=SA[LS.get('sa')]?LS.get('sa'):'NQ';
-  const sabtn=[...document.querySelectorAll('.sentsel .tb')];
+  const sabtn=[...document.querySelectorAll('[data-sa]')];
   const saSync=()=>sabtn.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sa===SACT)));
   saSync();
   sabtn.forEach(b=>b.addEventListener('click',()=>{SACT=b.dataset.sa;LS.set('sa',SACT);saSync();dash.draw('sentbars');dash.draw('sentday');}));
@@ -488,6 +488,61 @@
     if(SACT==='NQ'||SACT==='ES'){const d=dash.data('senthist');const pc=d.status==="ok"?d.data.filter(r=>r.code==='_PC').pop():null;
       if(pc){const p=num(pc.pc);const q=p<0.5?'peu de protections achetées : beaucoup de confiance':p>0.8?'beaucoup de protections achetées : beaucoup de peur':'zone habituelle';
         const l2=div('');l2.append(Object.assign(document.createElement('b'),{textContent:'Ratio put/call actions (CBOE) : '}),document.createTextNode(f2(p)+' — '+q+'. Il compare les options qui protègent contre une baisse aux options qui parient sur une hausse.'));el.append(l2);}}});
+  // ---------- positionnement des grands acteurs (COT) ----------
+  const CA={NQ:'Nasdaq 100',ES:'S&P 500',GC:'Or',SI:'Argent',CL:'Pétrole WTI',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
+  const COMMO=c=>c==='GC'||c==='SI'||c==='CL';
+  let CACT=CA[LS.get('ca')]?LS.get('ca'):'NQ',CGRP=LS.get('cg')==='am'?'am':'lf';
+  const cabtn=[...document.querySelectorAll('[data-ca]')],cgbtn=[...document.querySelectorAll('[data-cg]')];
+  const caSync=()=>{if(COMMO(CACT))CGRP='lf';cabtn.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ca===CACT)));
+    cgbtn.forEach(b=>{b.setAttribute('aria-pressed',String(b.dataset.cg===CGRP));b.hidden=COMMO(CACT)&&b.dataset.cg==='am';});};
+  const caAll=()=>{caSync();['cotbars','cotgauge','cottrend','cottxt'].forEach(k=>dash.draw(k));};
+  caSync();
+  cabtn.forEach(b=>b.addEventListener('click',()=>{CACT=b.dataset.ca;LS.set('ca',CACT);caAll();}));
+  cgbtn.forEach(b=>b.addEventListener('click',()=>{CGRP=b.dataset.cg;LS.set('cg',CGRP);caAll();}));
+  // part à l'achat (%) par semaine pour l'actif et le groupe choisis
+  function cotWeeks(){const d=dash.data('cotlegs');if(d.status!=="ok")return null;
+    return d.data.filter(r=>r.code===CACT).sort((a,b)=>a.date.localeCompare(b.date)).map(r=>{const l=num(r[CGRP+'_l']),s=num(r[CGRP+'_s']);
+      return (l==null||s==null||l+s<=0)?null:{date:r.date,l,s,p:Math.round(l/(l+s)*1000)/10};}).filter(Boolean);}
+  const GNAME=()=>CGRP==='am'?'Les gérants d\'actifs':'Les fonds spéculatifs';
+  dash.draw('cotbars',el=>{el.replaceChildren();const d=dash.data('cotlegs');
+    if(d.status==="error"){el.append(div('note','Indisponible.'));return;}if(d.status!=="ok"){el.textContent='—';return;}
+    const w=(cotWeeks()||[]).slice(-26);if(!w.length){el.append(div('note','Pas encore de données pour '+CA[CACT]+'.'));return;}
+    const ax=div('sax');['100 %','50 %','0 %'].forEach(t=>ax.append(div('',t)));
+    const pl=div('splot');pl.append(div('smid'));
+    w.forEach((x,i)=>{const col=div('scol thin');const st=div('sst');const sh=div('ssh'),lg=div('slg');
+      sh.style.height=(100-x.p)+'%';lg.style.height=x.p+'%';st.append(sh,lg);
+      col.append(st,div('sdt',(i===w.length-1||(i%6===0&&w.length-1-i>=4))?x.date.slice(8,10)+'/'+x.date.slice(5,7):''));
+      col.title=dlabel(x.date)+' '+x.date.slice(0,4)+' : '+f1(x.p)+' % à l\'achat ('+f0(x.l)+' contrats achetés, '+f0(x.s)+' vendus)';
+      col.tabIndex=0;col.setAttribute('aria-label',col.title);pl.append(col);});
+    const wrap=div('swrap');wrap.append(ax,pl);el.append(wrap);
+    if(w.length<8)el.append(div('note','L\'historique de ce marché se complète lors de la mise à jour du dimanche.'));});
+  function cotIdx(){const w=cotWeeks();if(!w||w.length<26)return null;const win=w.slice(-156),v=win.map(x=>x.p);
+    const mx=Math.max(...v),mn=Math.min(...v),cur=w[w.length-1].p;return {pc:mx>mn?Math.round((cur-mn)/(mx-mn)*100):50,mn,mx,cur,yrs:win.length>=150?'3 ans':Math.round(win.length/52*10)/10+' ans'};}
+  dash.draw('cotgauge',el=>{el.replaceChildren();const g=cotIdx();
+    if(!g){el.append(div('note','Pas assez d\'historique pour l\'instant.'));return;}
+    const bar=div('cgauge');bar.append(div('cz cz-l'),div('cz cz-m'),div('cz cz-h'));const pin=div('cpin');pin.style.left=g.pc+'%';bar.append(pin);
+    const lab=div('cglab');['très vendeurs','normal','très acheteurs'].forEach(t=>lab.append(div('',t)));
+    el.append(bar,lab,div('mu','Aujourd\'hui : '+g.pc+' % de leur fourchette sur '+g.yrs+' (de '+f1(g.mn)+' % à '+f1(g.mx)+' % à l\'achat).'));});
+  function cotTrend(){const w=cotWeeks();if(!w||w.length<2)return null;const n=w.length,cur=w[n-1].p;
+    const d1=Math.round((cur-w[n-2].p)*10)/10,d4=n>=5?Math.round((cur-w[n-5].p)*10)/10:null;
+    const ref=d4==null?d1:d4;const k=ref>=3?'up':ref<=-3?'dn':'eq';return {cur,d1,d4,k};}
+  const sgp=v=>(v>0?'+':v<0?'−':'')+f1(Math.abs(v));
+  dash.draw('cottrend',el=>{el.replaceChildren();const t=cotTrend();if(!t){el.append(div('note','Une seule semaine de données pour l\'instant.'));return;}
+    const m={up:['⬆','Renforcent','up'],dn:['⬇','Allègent','dn'],eq:['➡','Stables','mu']}[t.k];
+    const ln=div('ctrend');ln.append(Object.assign(document.createElement('b'),{className:m[2],textContent:m[0]+' '+m[1]}),
+      document.createTextNode(' — '+f1(t.cur)+' % à l\'achat, '+sgp(t.d1)+' pt'+(Math.abs(t.d1)>=2?'s':'')+' sur la semaine'+(t.d4==null?'':', '+sgp(t.d4)+' pt'+(Math.abs(t.d4)>=2?'s':'')+' sur 4 semaines')+'.'));
+    el.append(ln);});
+  dash.draw('cottxt',el=>{el.replaceChildren();const w=cotWeeks();if(!w||!w.length)return;const t=cotTrend(),g=cotIdx(),cur=w[w.length-1];
+    const side=cur.p>=55?'acheteurs':cur.p<=45?'vendeurs':'partagés';
+    const DE={NQ:'du Nasdaq 100',ES:'du S&P 500',GC:'de l\'or',SI:'de l\'argent',CL:'du pétrole',EURUSD:'de l\'EUR/USD',GBPUSD:'du GBP/USD'},SUR={NQ:'le Nasdaq 100',ES:'le S&P 500',GC:'l\'or',SI:'l\'argent',CL:'le pétrole',EURUSD:'l\'EUR/USD',GBPUSD:'le GBP/USD'};
+    let s=GNAME()+' sont '+side+' '+(side==='partagés'?'sur '+SUR[CACT]:DE[CACT])+' ('+f0(cur.p)+' % de leurs contrats à l\'achat)';
+    if(t)s+=t.k==='up'?', et ils renforcent depuis 4 semaines':t.k==='dn'?', mais ils allègent depuis 4 semaines':', sans changement marqué ces dernières semaines';
+    s+='. ';
+    if(g)s+=g.pc>=90?'Ils sont à l\'extrême haut de leurs 3 dernières années : peu d\'acheteurs en réserve, attention s\'ils commencent à alléger. ':g.pc<=10?'Ils sont à l\'extrême bas de leurs 3 dernières années : peu de vendeurs en réserve, attention s\'ils commencent à racheter. ':g.pc>=70?'Ils sont chargés à l\'achat sans être à l\'extrême. ':g.pc<=30?'Ils sont chargés à la vente sans être à l\'extrême. ':'Leur position est dans la moyenne de leurs 3 dernières années. ';
+    const sd=sentDays(CACT);if(sd&&sd.length){const x=sd[sd.length-1];s+='Les particuliers, eux, sont à '+f0(x.moy)+' % acheteurs (moyenne des sources, '+dlabel(x.date)+').';}
+    if((CACT==='ES'||CACT==='NQ')&&CGRP==='lf')s+=' Sur les indices US, une partie des ventes des fonds spéculatifs sert de couverture ou d\'arbitrage : regarde aussi les gérants d\'actifs.';
+    const p=document.createElement('p');p.append(Object.assign(document.createElement('b'),{textContent:'En clair : '}),document.createTextNode(s));el.append(p);
+    el.append(div('mu','Rapport du '+dlabel(cur.date)+' '+cur.date.slice(0,4)+'.'));});
   dash.draw('aaii',el=>{const d=dash.data('sentiment');el.replaceChildren();if(d.status!=="ok")return;const r=d.data.find(x=>x.code==='_AAII');if(!r)return;
     const ln=div('');ln.append(Object.assign(document.createElement('b'),{textContent:'Enquête AAII (semaine au '+dlabel(r.date)+') : '}),
       document.createTextNode('haussiers '+f1(r.bull)+' % (moyenne historique '+f1(r.moy_bull)+'), neutres '+f1(r.neutre)+' % ('+f1(r.moy_neutre)+'), baissiers '+f1(r.bear)+' % ('+f1(r.moy_bear)+'). Part des haussiers parmi haussiers + baissiers : '+f1(r.ratio)+' % (moyenne '+f1(r.ratio_moy)+' %).'));

@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261201a">
+<link rel="stylesheet" href="style.css?v=20261201b">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261201a" defer></script>
+<script src="app.js?v=20261201b" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -221,18 +221,26 @@
   </section>
 
   <section class="scr" id="pos" data-fn="pos" hidden>
-    <div class="grid2">
+    <div class="grid1">
       <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="anticipations">ANTICIPATIONS DE TAUX</span></b> <span>ce que le marché a déjà intégré</span></div>
         <div class="pb"><p class="note top">Ce que les marchés de taux parient pour la prochaine réunion. Une décision déjà attendue à plus de 90 % ne surprend personne : ce qui fait bouger le marché, c'est le discours et les projections qui l'accompagnent.</p><div data-draw="ant">—</div></div></div>
-      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="cot">POSITIONNEMENT DES GRANDS ACTEURS</span></b> <span>rapport COT de la CFTC</span></div>
-        <div class="pb"><p class="note top">Positions nettes (achats − ventes) en contrats. Quand un groupe est très chargé d'un côté, le carburant pour continuer dans ce sens s'épuise. Pas de données pour CAC, DAX et Euro Stoxx (cotés en Europe).</p>
-        <div class="tw"><table><thead><tr><th>Marché</th><th data-g="groupe">Groupe</th><th class="n">Achats</th><th class="n">Ventes</th><th class="n">Net</th><th class="n">Δ net sem.</th><th class="n" data-g="netoi">Net / ouvert</th><th>Date</th></tr></thead><tbody data-draw="cot"></tbody></table></div></div></div>
+
     </div>
     <div class="grid2">
-      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="cotindex">HISTORIQUE DU POSITIONNEMENT</span></b> <span><select id="ch-code" aria-label="Marché"></select></span></div>
-        <div class="pb"><p class="note top">Position nette des deux grands groupes, semaine après semaine. Ce qui compte : où se situe la position d'aujourd'hui par rapport à ses 3 dernières années. Tout en haut ou tout en bas de sa fourchette, c'est un positionnement extrême.</p>
-        <div class="lg"><span><i class="k0"></i>Gérants d'actifs</span><span><i class="k2"></i>Fonds spéculatifs</span></div>
-        <div data-draw="cothist">—</div><div class="txt" data-draw="cotidx"></div></div></div>
+      <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="cot">POSITIONNEMENT DES GRANDS ACTEURS</span></b> <span>rapport COT de la CFTC, chaque semaine</span></div>
+        <div class="pb"><p class="note top">Les positions des professionnels sur les contrats à terme, publiées chaque vendredi (positions du mardi). Fonds spéculatifs : rapides, ils suivent les tendances. Gérants d'actifs : lents, ils investissent pour des années.</p>
+        <div class="sentsel" role="group" aria-label="Choix de l'actif"><button class="tb" data-ca="NQ">Nasdaq</button><button class="tb" data-ca="ES">S&amp;P 500</button><button class="tb" data-ca="GC">Or</button><button class="tb" data-ca="SI">Argent</button><button class="tb" data-ca="CL">Pétrole</button><button class="tb" data-ca="EURUSD">EUR/USD</button><button class="tb" data-ca="GBPUSD">GBP/USD</button></div>
+        <div class="cgrp" role="group" aria-label="Groupe"><span class="mu">Groupe :</span><button class="tb" data-cg="lf">Fonds spéculatifs</button><button class="tb" data-cg="am">Gérants d'actifs</button></div>
+        <div class="csub">1. Leur position semaine après semaine (part de leurs contrats à l'achat)</div>
+        <div class="lg"><span><i class="kup"></i>À l'achat</span><span><i class="kdn"></i>À la vente</span></div>
+        <div class="sbars" data-draw="cotbars"></div>
+        <div class="csub">2. Où ils en sont par rapport aux 3 dernières années</div>
+        <div data-draw="cotgauge"></div>
+        <div class="csub">3. Tendance</div>
+        <div data-draw="cottrend"></div>
+        <div class="enclair" data-draw="cottxt"></div>
+        <details class="cdet"><summary>Tableau détaillé de tous les marchés</summary><p class="note">Positions nettes (achats − ventes) en contrats. Pas de données pour CAC, DAX et Euro Stoxx (cotés en Europe).</p>
+        <div class="tw"><table><thead><tr><th>Marché</th><th data-g="groupe">Groupe</th><th class="n">Achats</th><th class="n">Ventes</th><th class="n">Net</th><th class="n">Δ net sem.</th><th class="n" data-g="netoi">Net / ouvert</th><th>Date</th></tr></thead><tbody data-draw="cot"></tbody></table></div></details></div></div>
       <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="sentiment">SENTIMENT DES PARTICULIERS</span></b> <span>plusieurs courtiers, jour par jour</span></div>
         <div class="pb"><p class="note top">Part des particuliers acheteurs (vert) et vendeurs (rouge), en moyenne de toutes les sources disponibles ce jour-là. Quand toutes les sources penchent du même côté, la foule est vraiment chargée ; quand elles se contredisent, le sentiment ne dit rien de net. Beaucoup de pros le lisent à contre-courant : c'est un contexte, pas un signal d'entrée.</p>
         <div class="sentsel" role="group" aria-label="Choix de l'actif"><button class="tb" data-sa="NQ">Nasdaq</button><button class="tb" data-sa="ES">S&amp;P 500</button><button class="tb" data-sa="GC">Or</button><button class="tb" data-sa="SI">Argent</button><button class="tb" data-sa="CL">Pétrole</button><button class="tb" data-sa="EURUSD">EUR/USD</button><button class="tb" data-sa="GBPUSD">GBP/USD</button></div>
