@@ -176,13 +176,17 @@
           svg.append('path').attr('d',d3.line().x(q=>x(q[0])).y(q=>y(q[1]))(pts)).style('fill','none').style('stroke','var(--amb)').style('stroke-width',1.2);}}
       const c=["US","FR","DE","EZ","JP","MAT","UK","FX"].includes(r.country)?r.country:'US';tr.addEventListener('click',()=>go(c));
       el.append(tr);});});
+  const LS={get(k,d){try{const v=localStorage.getItem('fm_'+k);return v==null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('fm_'+k,v);}catch(e){}}};
   const KEYS=["us_cpi","us_rate","us_y10","us_real","us_usd","ez_cpi","ez_rate","de_y10","fr_y10","uk_cpi","uk_rate","uk_y10","jp_rate","jp_y10"];
   const PFX={us:"US",ez:"ZE",de:"DE",fr:"FR",jp:"JP",uk:"UK"};
   const goodCls=(r,c)=>r.good==null||c==null||Math.abs(c)<0.02?'':(r.good?'up':'dn');
+  const KRN={US:1,EZ:1,FR:1,DE:1,UK:1,JP:1};let KR=KRN[LS.get('kr')]?LS.get('kr'):'US';
+  const krb=[...document.querySelectorAll('[data-kr]')];const krSync=()=>krb.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.kr===KR)));krSync();
+  krb.forEach(b=>b.addEventListener('click',()=>{KR=b.dataset.kr;LS.set('kr',KR);krSync();dash.draw('keyrates');}));
   dash.draw('keyrates',el=>{const d=dash.data('snapshot');el.replaceChildren();
     if(d.status==="error"){errRow(el,3,'Indisponible.');return;} if(d.status!=="ok")return;
-    KEYS.forEach(k=>{const r=d.data.find(x=>x.key===k);if(!r)return;const tr=document.createElement('tr');const v=num(r.value),c=num(r.chg3m);
-      tr.append(gl(td(PFX[k.split('_')[0]]+' '+r.label),LABG[r.label]),td(v==null?'—':f2(v)+(r.unit?' '+r.unit:''),'n'),td(c==null?'—':sgn(c,f2),'n '+goodCls(r,c)));el.append(tr);});});
+    d.data.filter(r=>r.country===KR).forEach(r=>{const tr=document.createElement('tr');const v=num(r.value),c=num(r.chg3m);
+      tr.append(gl(td(r.label),LABG[r.label]),td(v==null?'—':f2(v)+(r.unit?' '+r.unit:''),'n'),td(c==null?'—':sgn(c,f2),'n '+goodCls(r,c)));el.append(tr);});});
   const today=()=>new Date().toISOString().slice(0,10);
   const stars=n=>'●'.repeat(Math.min(3,+n||0))+'○'.repeat(Math.max(0,3-(+n||0)));
   dash.draw('nextcal',el=>{const d=dash.data('calendrier');el.replaceChildren();
@@ -195,7 +199,6 @@
     const pub=d.data.filter(r=>r.statut==="Publié").sort((a,b)=>(b.date+b.heure).localeCompare(a.date+a.heure));
     if(!pub.length){el.textContent='Aucune publication suivie pour l’instant. La première sera analysée ici après sa sortie.';return;}
     const r=pub[0];el.append(div('am',dlabel(r.date)+' '+r.heure+' · '+r.evenement),div('',(r.resultat?'Réel '+r.resultat:'')+(r.attendu?' · attendu '+r.attendu:'')+(r.surprise?' · '+r.surprise:'')),div('mu',r.impact||''));});
-  const LS={get(k,d){try{const v=localStorage.getItem('fm_'+k);return v==null?d:v;}catch(e){return d;}},set(k,v){try{localStorage.setItem('fm_'+k,v);}catch(e){}}};
   // ---------- filtres du calendrier ----------
   const CF={pays:LS.get('cf_pays',''),imp:LS.get('cf_imp',''),act:LS.get('cf_act',''),pub:LS.get('cf_pub','1')};
   const cfp=document.getElementById('cf-pays'),cfi=document.getElementById('cf-imp'),cfa=document.getElementById('cf-act'),cfu=document.getElementById('cf-pub'),cfn=document.getElementById('cf-n');

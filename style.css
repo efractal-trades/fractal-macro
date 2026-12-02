@@ -243,3 +243,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .nflt .nnot{margin-left:auto}
 .ft .nflt .nnote{flex-basis:100%;font-size:11px}
 .ft .nflt .nnote:empty{display:none}
+.ft .krsel{display:flex;flex-wrap:wrap;gap:4px}
