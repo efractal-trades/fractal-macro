@@ -647,7 +647,7 @@
       {id:'m3',t:'Réponds aux 2 questions',d:'De quoi le marché a-t-il peur : inflation ou récession ? Donc, aujourd\'hui, un chiffre plus chaud que prévu est-il bon ou mauvais pour tes actifs ? Note-le à droite.'},
       {id:'m4',t:'Repère les heures à risque',d:'NEWS : coche « Mes actifs » et lis « Prochaines publications ». Pas de position ouverte 5 min avant, attends 5 à 15 min après. Dans le Calendrier, clique la ligne pour l\'attendu, la zone et les banques.',go:['news','.nflt','Ouvrir NEWS']},
       {id:'m5',t:'Vérifie ce qui est déjà dans les prix (si tu as un swing)',d:'Taux et positions : ce que les marchés attendent des banques centrales, les grands acteurs renforcent-ils ou allègent-ils, les particuliers sont-ils à l\'extrême ?',go:['pos',null,'Ouvrir']},
-      {id:'m6',t:'Écris ta conclusion',d:'En une phrase, avant d\'ouvrir tes graphiques : fond porteur, neutre ou contre pour ton actif, et tes heures à risque. Ensuite, classe chaque trade : macro alignée, neutre ou contre.'},
+      {id:'m6',t:'Écris ton plan du jour',d:'Avant d\'ouvrir tes graphiques : avec ton fond et tes heures à risque, ce que tu vas faire (ou ne pas faire) aujourd\'hui. Ensuite, classe chaque trade : macro alignée, neutre ou contre.'},
       {g:'Pendant la séance',id:'j1',t:'Après chaque publication, relis la « Lecture »',d:'20 à 40 min après le chiffre : Calendrier → clique la ligne. Refais la chaîne toi-même : chiffre contre zone → Fed → 10 ans → ton actif.',go:['cal',null,'Ouvrir le calendrier']},
       {g:'Le soir',id:'s1',t:'Fais ton bilan',d:'NEWS → « Ce qu\'il s\'est passé ». Pour chaque trade, note si la macro était alignée, neutre ou contre, et écris ton bilan à droite.',go:['news',null,'Ouvrir NEWS']}];
     if(dow===0||dow===6)S.push({g:'Le week-end',id:'w1',t:'Prépare la semaine',d:'Onglet Semaine : soutiens, freins et chose à surveiller par zone. Taux et positions : le nouveau rapport des grands acteurs (publié vendredi). Prépare tes swings.',go:['sem',null,'Ouvrir Semaine']});
@@ -670,7 +670,7 @@
       ['chaud','Donc un chiffre plus chaud que prévu est…','sel',['','mauvais pour mes actifs','bon pour mes actifs','ça dépend de l\'actif']],
       ['fond','Fond pour mes actifs (porteur, neutre, contre)','in','ex. NQ neutre, pétrole neutre, or contre'],
       ['heures','Heures à risque aujourd\'hui','in','ex. 14h15 ADP, 16h30 stocks EIA'],
-      ['concl','Ma conclusion avant les graphiques','ta','ex. Rebond technique dans un fond freiné par les taux : trades courts, rien d\'ouvert à 16h30.'],
+      ['concl','Mon plan du jour','ta','ex. Pas de trade NQ sans signal, rien d\'ouvert sur le pétrole à 16h30, pas de swing avant la Fed.'],
       ['bilan','Bilan du soir','ta','ex. Pétrole : macro neutre, objectif atteint. Le chiffre ADP a été ignoré par le marché.']];
     const nh=div('rnh');nh.append(Object.assign(document.createElement('b'),{textContent:'Ma note du jour'}),div('mu','Gardée uniquement sur cet appareil, jamais envoyée en ligne.'));noteEl.append(nh);
     const ctl={};
