@@ -668,7 +668,7 @@
     // note du jour
     const F=[['peur','Peur dominante du marché','sel',['','Inflation (Fed trop dure)','Récession (économie qui casse)','Pas claire']],
       ['chaud','Donc un chiffre plus chaud que prévu est…','sel',['','mauvais pour mes actifs','bon pour mes actifs','ça dépend de l\'actif']],
-      ['fond','Fond pour mes actifs (porteur, neutre, contre)','in','ex. NQ neutre, pétrole neutre, or contre'],
+      ['fond','Fond pour mes actifs (porteur, neutre, contre)','ta','ex. NQ neutre, pétrole neutre, or contre'],
       ['heures','Heures à risque aujourd\'hui','in','ex. 14h15 ADP, 16h30 stocks EIA'],
       ['concl','Mon plan du jour','ta','ex. Pas de trade NQ sans signal, rien d\'ouvert sur le pétrole à 16h30, pas de swing avant la Fed.'],
       ['bilan','Bilan du soir','ta','ex. Pétrole : macro neutre, objectif atteint. Le chiffre ADP a été ignoré par le marché.']];
@@ -678,7 +678,9 @@
       if(t==='sel'){e=document.createElement('select');o.forEach(v=>{const op=document.createElement('option');op.value=v;op.textContent=v||'—';e.append(op);});}
       else if(t==='in'){e=document.createElement('input');e.type='text';e.placeholder=o;e.maxLength=300;}
       else{e=document.createElement('textarea');e.rows=2;e.placeholder=o;e.maxLength=2000;}
-      e.value=st[k]||'';e.addEventListener('input',()=>{st[k]=e.value;save();});ctl[k]=e;w.append(e);noteEl.append(w);});
+      const fit=()=>{if(e.tagName==='TEXTAREA'){e.style.height='auto';e.style.height=(e.scrollHeight+2)+'px';}};
+      e.value=st[k]||'';e.addEventListener('input',()=>{st[k]=e.value;save();fit();});ctl[k]=e;w.append(e);noteEl.append(w);
+      requestAnimationFrame(fit);box.addEventListener('toggle',()=>requestAnimationFrame(fit));});
     // anciennes notes + copie
     const bar=div('rbar');const hs=document.createElement('select');hs.setAttribute('aria-label','Revoir une note précédente');
     const past=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^fm_rt_\d{4}-\d{2}-\d{2}$/.test(k)&&k!=='fm_'+key(day))past.push(k.slice(6));}}catch(e){}

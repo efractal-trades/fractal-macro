@@ -263,3 +263,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .rbar select{background:#0d0d0d;color:var(--fg);border:1px solid var(--ln);border-radius:4px;padding:3px}
 .ft .rview{margin-top:6px}
 @media (max-width:900px){.ft .routg{grid-template-columns:minmax(0,1fr)}}
+.ft .rfld textarea{resize:vertical;overflow:hidden;min-height:2.6em}
