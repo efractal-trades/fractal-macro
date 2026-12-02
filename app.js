@@ -637,4 +637,61 @@
   const h=(location.hash||'').slice(1);
   Promise.all(IDS.map(load)).then(()=>{dash.redrawAll();if(secs.some(s=>s.dataset.fn===h))show(h);});
   dash.redrawAll();
+  // ---------- ma routine du jour (cases à cocher + note du jour, gardées sur cet appareil) ----------
+  (function(){const box=document.getElementById('rout');if(!box)return;
+    const stepsEl=document.getElementById('rout-steps'),noteEl=document.getElementById('rout-note'),prog=document.getElementById('rout-p');
+    const day=new Date().toLocaleDateString('sv-SE'),dow=new Date().getDay();
+    const S=[
+      {g:'Le matin, avant ta séance',id:'m1',t:'Lis le mot du prof',d:'Commence par lui : ce qui s\'est passé depuis hier et la chaîne de cause à effet. Tu as le contexte avant les chiffres.',go:['mon','#mon-prof','Voir']},
+      {id:'m2',t:'Regarde tes marchés et le moteur',d:'Tes actifs sur la semaine et sur 1 mois. Puis « Taux et dollar » : le 10 ans, le taux réel et le dollar montent-ils ou baissent-ils ? Pour le pétrole ou l\'or, lis aussi le contexte géopolitique.',go:['mon','.krsel','Voir']},
+      {id:'m3',t:'Réponds aux 2 questions',d:'De quoi le marché a-t-il peur : inflation ou récession ? Donc, aujourd\'hui, un chiffre plus chaud que prévu est-il bon ou mauvais pour tes actifs ? Note-le à droite.'},
+      {id:'m4',t:'Repère les heures à risque',d:'NEWS : coche « Mes actifs » et lis « Prochaines publications ». Pas de position ouverte 5 min avant, attends 5 à 15 min après. Dans le Calendrier, clique la ligne pour l\'attendu, la zone et les banques.',go:['news','.nflt','Ouvrir NEWS']},
+      {id:'m5',t:'Vérifie ce qui est déjà dans les prix (si tu as un swing)',d:'Taux et positions : ce que les marchés attendent des banques centrales, les grands acteurs renforcent-ils ou allègent-ils, les particuliers sont-ils à l\'extrême ?',go:['pos',null,'Ouvrir']},
+      {id:'m6',t:'Écris ta conclusion',d:'En une phrase, avant d\'ouvrir tes graphiques : fond porteur, neutre ou contre pour ton actif, et tes heures à risque. Ensuite, classe chaque trade : macro alignée, neutre ou contre.'},
+      {g:'Pendant la séance',id:'j1',t:'Après chaque publication, relis la « Lecture »',d:'20 à 40 min après le chiffre : Calendrier → clique la ligne. Refais la chaîne toi-même : chiffre contre zone → Fed → 10 ans → ton actif.',go:['cal',null,'Ouvrir le calendrier']},
+      {g:'Le soir',id:'s1',t:'Fais ton bilan',d:'NEWS → « Ce qu\'il s\'est passé ». Pour chaque trade, note si la macro était alignée, neutre ou contre, et écris ton bilan à droite.',go:['news',null,'Ouvrir NEWS']}];
+    if(dow===0||dow===6)S.push({g:'Le week-end',id:'w1',t:'Prépare la semaine',d:'Onglet Semaine : soutiens, freins et chose à surveiller par zone. Taux et positions : le nouveau rapport des grands acteurs (publié vendredi). Prépare tes swings.',go:['sem',null,'Ouvrir Semaine']});
+    const key=d=>'rt_'+d;
+    const get=d=>{try{return JSON.parse(LS.get(key(d),'{}'))||{};}catch(e){return {};}};
+    let st=get(day);st.c=Array.isArray(st.c)?st.c:[];
+    const save=()=>LS.set(key(day),JSON.stringify(st));
+    const upd=()=>{const n=S.filter(s=>st.c.includes(s.id)).length;prog.textContent=n+' / '+S.length+(n===S.length?' · faite ✓':'');};
+    let grp='';
+    S.forEach(s=>{if(s.g&&s.g!==grp){grp=s.g;stepsEl.append(div('rgh',s.g));}
+      const row=div('rstep');const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=st.c.includes(s.id);
+      cb.addEventListener('change',()=>{st.c=st.c.filter(x=>x!==s.id);if(cb.checked)st.c.push(s.id);save();upd();row.classList.toggle('done',cb.checked);});
+      const tx=div('rtx');tx.append(Object.assign(document.createElement('b'),{textContent:s.t}),div('mu',s.d));lab.append(cb,tx);row.append(lab);
+      if(s.go){const a=document.createElement('button');a.type='button';a.className='tb rgo';a.textContent=s.go[2]+' →';
+        a.addEventListener('click',()=>{show(s.go[0]);if(s.go[1])setTimeout(()=>{const t=document.querySelector('[data-fn="'+s.go[0]+'"] '+s.go[1])||document.querySelector(s.go[1]);if(t)t.scrollIntoView({behavior:'smooth',block:'start'});},60);});row.append(a);}
+      row.classList.toggle('done',cb.checked);stepsEl.append(row);});
+    upd();
+    // note du jour
+    const F=[['peur','Peur dominante du marché','sel',['','Inflation (Fed trop dure)','Récession (économie qui casse)','Pas claire']],
+      ['chaud','Donc un chiffre plus chaud que prévu est…','sel',['','mauvais pour mes actifs','bon pour mes actifs','ça dépend de l\'actif']],
+      ['fond','Fond pour mes actifs (porteur, neutre, contre)','in','ex. NQ neutre, pétrole neutre, or contre'],
+      ['heures','Heures à risque aujourd\'hui','in','ex. 14h15 ADP, 16h30 stocks EIA'],
+      ['concl','Ma conclusion avant les graphiques','ta','ex. Rebond technique dans un fond freiné par les taux : trades courts, rien d\'ouvert à 16h30.'],
+      ['bilan','Bilan du soir','ta','ex. Pétrole : macro neutre, objectif atteint. Le chiffre ADP a été ignoré par le marché.']];
+    const nh=div('rnh');nh.append(Object.assign(document.createElement('b'),{textContent:'Ma note du jour'}),div('mu','Gardée uniquement sur cet appareil, jamais envoyée en ligne.'));noteEl.append(nh);
+    const ctl={};
+    F.forEach(([k,l,t,o])=>{const w=document.createElement('label');w.className='rfld';w.append(div('mu',l));let e;
+      if(t==='sel'){e=document.createElement('select');o.forEach(v=>{const op=document.createElement('option');op.value=v;op.textContent=v||'—';e.append(op);});}
+      else if(t==='in'){e=document.createElement('input');e.type='text';e.placeholder=o;e.maxLength=300;}
+      else{e=document.createElement('textarea');e.rows=2;e.placeholder=o;e.maxLength=2000;}
+      e.value=st[k]||'';e.addEventListener('input',()=>{st[k]=e.value;save();});ctl[k]=e;w.append(e);noteEl.append(w);});
+    // anciennes notes + copie
+    const bar=div('rbar');const hs=document.createElement('select');hs.setAttribute('aria-label','Revoir une note précédente');
+    const past=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^fm_rt_\d{4}-\d{2}-\d{2}$/.test(k)&&k!=='fm_'+key(day))past.push(k.slice(6));}}catch(e){}
+    past.sort().reverse();const o0=document.createElement('option');o0.value='';o0.textContent=past.length?'Revoir une note précédente…':'Pas encore de note précédente';hs.append(o0);
+    past.slice(0,60).forEach(d=>{const op=document.createElement('option');op.value=d;op.textContent=dlabel(d)+' '+d.slice(0,4);hs.append(op);});
+    const view=div('rview');
+    hs.addEventListener('change',()=>{view.replaceChildren();if(!hs.value)return;const p=get(hs.value);
+      F.forEach(([k,l])=>{if(p[k])view.append(div('',''),Object.assign(div('mu',l)),div('',p[k]));});if(!view.childNodes.length)view.append(div('mu','Note vide.'));});
+    const cp=document.createElement('button');cp.type='button';cp.className='tb';cp.textContent='Copier ma note';
+    cp.addEventListener('click',()=>{const t='Note du '+day+'\n'+F.map(([k,l])=>st[k]?l+' : '+st[k]:'').filter(Boolean).join('\n');
+      try{navigator.clipboard.writeText(t).then(()=>{cp.textContent='Copiée ✓';setTimeout(()=>cp.textContent='Copier ma note',1500);});}catch(e){}});
+    bar.append(hs,cp);noteEl.append(bar,view);
+    // repli mémorisé
+    if(LS.get('rt_open')==='0')box.open=false;box.addEventListener('toggle',()=>LS.set('rt_open',box.open?'1':'0'));
+  })();
 })();

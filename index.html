@@ -15,9 +15,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261202a">
+<link rel="stylesheet" href="style.css?v=20261202b">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261202a" defer></script>
+<script src="app.js?v=20261202b" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -35,6 +35,8 @@
   <div class="take"><span class="lbl">SEMAINE&gt;</span><span data-draw="take" data-c="ALL">—</span></div>
 
   <section class="scr" id="mon" data-fn="mon">
+    <details class="pn rout" id="rout" open><summary class="pt"><b class="ttl">MA ROUTINE DU JOUR</b> <span id="rout-p"></span></summary>
+      <div class="pb routg"><div id="rout-steps"></div><div id="rout-note"></div></div></details>
     <div class="grid">
       <div class="stack">
       <div class="pn">
