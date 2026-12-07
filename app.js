@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -340,7 +340,27 @@
   dash.draw('antmini',el=>{const d=dash.data('anticipations');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
     d.data.forEach(r=>el.append(antCard(r,true)));});
   dash.draw('ant',el=>{const d=dash.data('anticipations');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
-    const g=div('antg');d.data.forEach(r=>g.append(antRing(r)));el.append(g);});
+    const g=div('antg');const pan=div('scen');pan.hidden=true;pan.id='scen-p';let open=null;
+    const sd=dash.data('scenarios');const SC={};if(sd.status==='ok')sd.data.forEach(s=>{if(s&&s.id)SC[s.id]=s;});
+    const btns=[];
+    d.data.forEach(r=>{const c=antRing(r);const s=SC[r.id];
+      if(s){const b=document.createElement('button');b.type='button';b.className='scb';b.setAttribute('aria-expanded','false');b.setAttribute('aria-controls','scen-p');
+        b.textContent='Ce qui ferait basculer le marché';btns.push(b);c.append(b);
+        b.addEventListener('click',()=>{if(open===r.id){open=null;pan.hidden=true;}else{open=r.id;fillScen(pan,r,s);pan.hidden=false;}
+          btns.forEach(x=>x.setAttribute('aria-expanded',x===b&&open?'true':'false'));
+          g.querySelectorAll('.antc').forEach(x=>x.classList.toggle('on',open!==null&&x===c));
+          if(open)requestAnimationFrame(()=>pan.scrollIntoView({block:'nearest',behavior:'smooth'}));});}
+      g.append(c);});
+    el.append(g,pan);
+    if(sd.status==='ok'&&btns.length)el.prepend(div('note scnote','Touche « Ce qui ferait basculer le marché » sous une banque : quel résultat ferait passer le marché en risk-on ou en risk-off, et pourquoi.'));});
+  function fillScen(pan,r,s){pan.replaceChildren();
+    const h=div('sch');h.append(Object.assign(document.createElement('b'),{textContent:'Ce qui ferait basculer le marché · '+r.banque}),div('mu',s.maj?'mis à jour le '+dlabel(s.maj):''));
+    const dj=div('scd');dj.append(Object.assign(document.createElement('b'),{textContent:'Déjà dans les prix : '}),document.createTextNode(s.deja||'—'));
+    const k=div('sck');k.append(Object.assign(document.createElement('b'),{textContent:'Le signal à guetter : '}),document.createTextNode(s.cle||'—'));
+    const col=(t,si,ch,cls)=>{const c=div('scc '+cls);c.append(div('sct',t),div('scl','Si…'),div('scx',si||'—'),div('scl','Alors…'),div('scx',ch||'—'));return c;};
+    const gg=div('scg');gg.append(col(s.on_t||'Risk-on',s.on_si,s.on_ch,'son'),col(s.off_t||'Risk-off',s.off_si,s.off_ch,'soff'));
+    pan.append(h,dj,k,gg);
+    if(s.piege){const p=div('scp');p.append(Object.assign(document.createElement('b'),{textContent:'Pièges : '}),document.createTextNode(s.piege));pan.append(p);}}
   // carte compacte : cercle rempli à la probabilité du scénario, barre « Non » à gauche, « Oui » à droite
   function antRing(r){const p=Math.max(0,Math.min(100,num(r.proba)||0));const NS='http://www.w3.org/2000/svg';
     const c=div('antc');const hd=div('anth');hd.append(Object.assign(document.createElement('b'),{textContent:r.banque}),div('mu',dlabel(r.reunion)+' · taux actuel '+(r.taux||'—')));
