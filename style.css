@@ -290,4 +290,4 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .sw-sepia{background:linear-gradient(135deg,#23201b 50%,#e0b35a 50%)}
 .ft .sw-papier{background:linear-gradient(135deg,#f4efe4 50%,#2e2b26 50%)}
 .ft .gear{position:sticky;right:0;background:var(--bg);padding:0 6px;flex:none}
-.ft .gmenu{position:fixed}
+.ft .gmenu{position:fixed;z-index:1000}
