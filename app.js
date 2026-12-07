@@ -251,7 +251,7 @@
     const w=el.clientWidth||260,rh=17,lw=Math.min(170,w*0.52),h=rows.length*rh+4;
     const x=d3.scaleLinear().domain([-1,1]).range([lw,w-40]);
     const svg=d3.select(el).append('svg').attr('width',w).attr('height',h).attr('role','img').attr('aria-label','Sens de chaque indicateur pour '+el.dataset.idx);
-    svg.append('line').attr('x1',x(0)).attr('x2',x(0)).attr('y1',0).attr('y2',h).style('stroke','#444');
+    svg.append('line').attr('x1',x(0)).attr('x2',x(0)).attr('y1',0).attr('y2',h).style('stroke','var(--zero)');
     rows.forEach((r,i)=>{const v=num(r.value)||0,y=i*rh+2;
       svg.append('text').attr('x',0).attr('y',y+11).text(r.label).style('fill','var(--mut)').style('font-size','10.5px');
       svg.append('rect').attr('x',Math.min(x(0),x(v))).attr('y',y+3).attr('width',Math.abs(x(v)-x(0))).attr('height',rh-7).style('fill',v>=0?'var(--up)':'var(--dn)');
@@ -457,7 +457,7 @@
     const xt=+PER<=24?x.ticks(d3.utcMonth.every(+PER<=6?1:+PER<=12?2:4)):x.ticks(d3.utcYear.every(1));
     svg.append('g').attr('class','ax').attr('transform','translate(0,'+(h-20)+')').call(d3.axisBottom(x).tickValues(xt.filter((_,i)=>xt.length<=nt||i%Math.ceil(xt.length/nt)===0)).tickFormat(xf));
     if(isS)[45,55].forEach(v=>svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(v)).attr('y2',y(v)).style('stroke',v===55?'var(--up)':'var(--dn)').style('stroke-dasharray','3,3').style('opacity',.7));
-    else if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','#444');
+    else if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','var(--zero)');
     const line=sc=>d3.line().x(p=>x(p[0])).y(p=>sc(p[1]));
     const g=svg.append('g').attr('clip-path','url(#'+cl+')');
     if(yr)g.append('path').attr('d',line(yr)(RP)).style('fill','none').style('stroke','var(--c2)').style('stroke-width',1.3);
@@ -500,7 +500,7 @@
     svg.append('g').attr('class','gr').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickSize(-(w-ml-mr)).tickFormat('')).select('.domain').remove();
     svg.append('g').attr('class','ax').attr('transform','translate('+ml+',0)').call(d3.axisLeft(y).ticks(5).tickFormat(fk)).select('.domain').remove();
     svg.append('g').attr('class','ax').attr('transform','translate(0,'+(h-20)+')').call(d3.axisBottom(x).ticks(d3.utcYear.every(1)).tickFormat(d=>String(d.getUTCFullYear())));
-    if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','#555');
+    if(y.domain()[0]<0&&y.domain()[1]>0)svg.append('line').attr('x1',ml).attr('x2',w-mr).attr('y1',y(0)).attr('y2',y(0)).style('stroke','var(--zero)');
     [[1,'var(--c0)',1.7],[2,'var(--c2)',1.3]].forEach(([k,c,sw])=>svg.append('path').attr('d',d3.line().defined(p=>p[k]!=null).x(p=>x(p[0])).y(p=>y(p[k]))(P)).style('fill','none').style('stroke',c).style('stroke-width',sw));
     const tip=div('tip');tip.hidden=true;el.append(tip);
     const vl=svg.append('line').attr('y1',6).attr('y2',h-20).style('stroke','var(--amb)').style('opacity',.5).style('display','none');
@@ -635,6 +635,22 @@
 
   // ---------- démarrage ----------
   const h=(location.hash||'').slice(1);
+
+  (function(){const g=document.getElementById('gear');if(!g)return;const btn=g.querySelector('button'),menu=g.querySelector('.gmenu'),opts=[...menu.querySelectorAll('[data-th]')];
+    const fj=document.querySelector('iframe.fj');
+    function apply(t){if(!['graphite','sepia','papier'].includes(t))t='sepia';const r=document.documentElement;r.classList.remove('th-graphite','th-sepia','th-papier');r.classList.add('th-'+t);LS.set('theme',t);
+      opts.forEach(o=>o.setAttribute('aria-checked',o.dataset.th===t?'true':'false'));
+      const mc=document.querySelector('meta[name="theme-color"]');if(mc)mc.setAttribute('content',getComputedStyle(r).getPropertyValue('--bg').trim());
+      if(fj){const want=t==='papier'?'mode=Light':'mode=Dark';const cur=fj.getAttribute('src');const nx=cur.replace(/mode=(Dark|Light)/,want);if(nx!==cur)fj.setAttribute('src',nx);}
+      dash.redrawAll();}
+    function close(){menu.hidden=true;btn.setAttribute('aria-expanded','false');}
+    function place(){const b=btn.getBoundingClientRect();menu.style.top=(b.bottom+4)+'px';menu.style.right=Math.max(6,window.innerWidth-b.right)+'px';}
+    btn.addEventListener('click',e=>{e.stopPropagation();if(menu.hidden){place();menu.hidden=false;btn.setAttribute('aria-expanded','true');opts[Math.max(0,opts.findIndex(o=>o.getAttribute('aria-checked')==='true'))].focus();}else close();});
+    opts.forEach(o=>o.addEventListener('click',()=>{apply(o.dataset.th);close();btn.focus();}));
+    document.addEventListener('click',e=>{if(!g.contains(e.target))close();});
+    document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){close();btn.focus();}});
+    window.addEventListener('resize',()=>{if(!menu.hidden)place();});
+    apply(LS.get('theme','sepia'));})();
   Promise.all(IDS.map(load)).then(()=>{dash.redrawAll();if(secs.some(s=>s.dataset.fn===h))show(h);});
   dash.redrawAll();
   // ---------- ma routine du jour (cases à cocher + note du jour, gardées sur cet appareil) ----------

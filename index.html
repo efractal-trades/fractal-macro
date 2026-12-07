@@ -15,9 +15,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<link rel="stylesheet" href="style.css?v=20261202d">
+<script src="theme.js?v=20261207a"></script>
+<link rel="stylesheet" href="style.css?v=20261207a">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261202d" defer></script>
+<script src="app.js?v=20261207a" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -31,6 +32,12 @@
     <button class="fk" role="tab" data-fn="news" aria-selected="false">NEWS</button>
     <button class="fk" role="tab" data-fn="lex" aria-selected="false">LEXIQUE</button>
     <div class="hint" id="fk-hint" title="Double-clic : remettre l'ordre d'origine">maintenir un onglet pour le déplacer</div>
+    <div class="gear" id="gear"><button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Réglages : thème de couleur" title="Réglages">⚙</button>
+      <div class="gmenu" role="menu" hidden><div class="gl">THÈME</div>
+        <button type="button" role="menuitemradio" data-th="graphite" aria-checked="false"><span class="sw sw-graphite"></span>Graphite doux</button>
+        <button type="button" role="menuitemradio" data-th="sepia" aria-checked="false"><span class="sw sw-sepia"></span>Sépia sombre</button>
+        <button type="button" role="menuitemradio" data-th="papier" aria-checked="false"><span class="sw sw-papier"></span>Papier crème</button>
+      </div></div>
   </div>
   <div class="take"><span class="lbl">SEMAINE&gt;</span><span data-draw="take" data-c="ALL">—</span></div>
 
