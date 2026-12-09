@@ -311,3 +311,7 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .scp{color:var(--mut)}
 @media (max-width:600px){.ft .scg{grid-template-columns:minmax(0,1fr)}.ft .scen{padding:10px}.ft .scb{font-size:11px;padding:6px 4px}}
 .ft .antc{display:flex;flex-direction:column}.ft .antc .scb{margin-top:auto}.ft .antc>.scb{position:relative;top:0}.ft .antc>:nth-last-child(2){margin-bottom:8px}
+
+.ft .npq{color:var(--mut);margin-top:3px}
+.ft .nmore{margin:8px 0}
+.ft .nmore::after{content:""}

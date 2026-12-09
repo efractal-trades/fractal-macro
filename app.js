@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios','fil'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -293,13 +293,20 @@
     const rs=d.data.filter(r=>nfOk(r.codes));if(!rs.length){el.append(div('note','Aucun résultat récent pour '+nfLabel()+'.'));return;}
     rs.sort((a,b)=>String(b.date).localeCompare(String(a.date))).slice(0,6).forEach(r=>{const b=div('res');
       b.append(div('rt',r.titre),div('rd',dlabel(r.date)+(r.impacts?' · '+r.impacts:'')),div('rr',r.resume||''));el.append(b);});});
-  dash.draw('news',el=>{const d=dash.data('news');el.replaceChildren();if(d.status!=="ok"){el.textContent=d.status==="error"?'Indisponible.':'—';return;}
-    const inN=!!el.closest('#news');const ns=d.data.filter(n=>!inN||nfOk(n.codes));if(!ns.length){el.textContent=NF.length&&inN?'Aucune actualité récente pour '+nfLabel()+'.':'Pas de résumé pour l’instant.';return;}
-    ns.slice(0,8).forEach(n=>{const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));
+  function allNews(){const d=dash.data('news'),f=dash.data('fil');const seen=new Set(),out=[];
+    [f.status==='ok'?f.data:[],d.status==='ok'?d.data:[]].forEach(L=>L.forEach(n=>{if(!n)return;const k=String(n.url||'')||(n.date+n.heure+n.resume);if(seen.has(k))return;seen.add(k);out.push(n);}));
+    out.sort((x,y)=>(String(y.date)+' '+String(y.heure||'')).localeCompare(String(x.date)+' '+String(x.heure||'')));
+    return {ok:d.status==='ok'||f.status==='ok',err:d.status==='error'&&f.status==='error',data:out};}
+  function newsItem(n){const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));
       const t=div('rr');t.append(document.createTextNode((n.resume||'')+' '));
       const u=String(n.url||'');if(/^https:\/\/investinglive\.com\//.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Lire →';a.className='lnk';t.append(a);}
-      b.append(h,t);el.append(b);});
-    if(inN)nfNote(el,Math.min(8,ns.length),d.data.length);
+      b.append(h,t);if(n.pourquoi){const p=div('rr npq');p.append(Object.assign(document.createElement('b'),{textContent:'Pourquoi ça compte : '}),document.createTextNode(String(n.pourquoi)));b.append(p);}return b;}
+  dash.draw('news',el=>{const d=allNews();el.replaceChildren();if(!d.ok){el.textContent=d.err?'Indisponible.':'—';return;}
+    const inN=!!el.closest('#news');const ns=d.data.filter(n=>!inN||nfOk(n.codes));if(!ns.length){el.textContent=NF.length&&inN?'Aucune actualité récente pour '+nfLabel()+'.':'Pas de résumé pour l’instant.';return;}
+    const first=inN?15:8;ns.slice(0,first).forEach(n=>el.append(newsItem(n)));
+    if(inN&&ns.length>first){const more=document.createElement('button');more.type='button';more.className='scb nmore';more.textContent='Voir les '+(ns.length-first)+' autres articles';
+      more.addEventListener('click',()=>{const frag=document.createDocumentFragment();ns.slice(first).forEach(n=>frag.append(newsItem(n)));more.replaceWith(frag);});el.append(more);}
+    if(inN)nfNote(el,ns.length,d.data.length);
     const s=div('rd mu','Source : investinglive.com (résumés écrits pour Fractal Macro).');el.append(s);});
   // ---------- notifications (appli ouverte, sans serveur) ----------
   (function(){const btn=document.getElementById('nnot'),note=document.getElementById('nnote');if(!btn)return;
@@ -314,12 +321,12 @@
     const seenSet=(k,s)=>LS.set(k,JSON.stringify([...s].slice(-300)));
     const notify=(title,body,tag)=>{try{new Notification(title,{body:String(body).slice(0,240),tag});}catch(e){}};
     const tagOf=s=>{const cs=String(s||'').split(/[\s,·]+/);const k=Object.keys(NFG).find(g=>NFG[g].some(c=>cs.includes(c)));return k?NFL[k]:'Marchés';};
-    function tick(init){if(!on)return;Promise.all([load('news'),load('calendrier')]).then(()=>{
+    function tick(init){if(!on)return;Promise.all([load('news'),load('fil'),load('calendrier')]).then(()=>{
       ['news','nextpub','earnup','cal'].forEach(n=>dash.draw(n));
       const first=LS.get('nn_init')!=='1'||init;
       const sn=seenGet('nn_news'),sp=seenGet('nn_pub'),sb=seenGet('nn_soon');
-      const nd=dash.data('news'),cd=dash.data('calendrier');
-      if(nd.status==='ok')nd.data.forEach(n=>{const k=n.url||n.resume;if(sn.has(k))return;sn.add(k);if(!first&&nfOk(n.codes))notify('Fractal Macro · '+tagOf(n.codes),n.resume,'n'+k);});
+      const nd=allNews(),cd=dash.data('calendrier');
+      if(nd.ok)nd.data.forEach(n=>{const k=n.url||n.resume;if(sn.has(k))return;sn.add(k);if(!first&&nfOk(n.codes))notify('Fractal Macro · '+tagOf(n.codes),n.resume,'n'+k);});
       if(cd.status==='ok'){const now=Date.now();cd.data.forEach(r=>{if(num(r.importance)<2||!nfOk(r.actifs))return;
         if(r.statut==='Publié'&&!sp.has(r.id)){sp.add(r.id);if(!first)notify('Publié · '+r.evenement,'Réel '+(r.resultat||'—')+(r.attendu?' · attendu '+r.attendu:'')+(r.surprise?' · '+r.surprise:''),'p'+r.id);}
         const t=evTime(r);if(r.statut!=='Publié'&&t&&!sb.has(r.id)){const dt=t.getTime()-now;if(dt>0&&dt<=12*60*1000){sb.add(r.id);notify('Dans '+Math.max(1,Math.round(dt/60000))+' min · '+r.evenement,(r.heure||'')+(r.attendu?' · attendu '+r.attendu:'')+(r.zone?' (zone '+r.zone+')':''),'s'+r.id);}}});}
