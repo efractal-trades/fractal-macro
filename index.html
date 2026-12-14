@@ -15,10 +15,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="theme.js?v=20261209a"></script>
-<link rel="stylesheet" href="style.css?v=20261209a">
+<script src="theme.js?v=20261214a"></script>
+<link rel="stylesheet" href="style.css?v=20261214a">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261209a" defer></script>
+<script src="app.js?v=20261214a" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -253,7 +253,7 @@
         <div class="tw"><table><thead><tr><th>Marché</th><th data-g="groupe">Groupe</th><th class="n">Achats</th><th class="n">Ventes</th><th class="n">Net</th><th class="n">Δ net sem.</th><th class="n" data-g="netoi">Net / ouvert</th><th>Date</th></tr></thead><tbody data-draw="cot"></tbody></table></div></details></div></div>
       <div class="pn"><div class="pt"><b class="ttl"><span class="tt" data-g="sentiment">SENTIMENT DES PARTICULIERS</span></b> <span>plusieurs courtiers, jour par jour</span></div>
         <div class="pb"><p class="note top">Part des particuliers acheteurs (vert) et vendeurs (rouge), en moyenne de toutes les sources disponibles ce jour-là. Quand toutes les sources penchent du même côté, la foule est vraiment chargée ; quand elles se contredisent, le sentiment ne dit rien de net. Beaucoup de pros le lisent à contre-courant : c'est un contexte, pas un signal d'entrée.</p>
-        <div class="sentsel" role="group" aria-label="Choix de l'actif"><button class="tb" data-sa="NQ">Nasdaq</button><button class="tb" data-sa="ES">S&amp;P 500</button><button class="tb" data-sa="GC">Or</button><button class="tb" data-sa="SI">Argent</button><button class="tb" data-sa="CL">Pétrole</button><button class="tb" data-sa="EURUSD">EUR/USD</button><button class="tb" data-sa="GBPUSD">GBP/USD</button></div>
+        <div class="sentsel" role="group" aria-label="Choix de l'actif"><button class="tb" data-sa="NQ">Nasdaq</button><button class="tb" data-sa="ES">S&amp;P 500</button><button class="tb" data-sa="FCE">CAC 40</button><button class="tb" data-sa="FDAX">DAX</button><button class="tb" data-sa="FESX">Euro Stoxx 50</button><button class="tb" data-sa="GC">Or</button><button class="tb" data-sa="SI">Argent</button><button class="tb" data-sa="CL">Pétrole</button><button class="tb" data-sa="EURUSD">EUR/USD</button><button class="tb" data-sa="GBPUSD">GBP/USD</button></div>
         <div class="lg"><span><i class="kup"></i>Acheteurs</span><span><i class="kdn"></i>Vendeurs</span></div>
         <div class="sbars" data-draw="sentbars"></div>
         <div data-draw="sentday"></div>
@@ -262,7 +262,7 @@
   </section>
 
   <section class="scr" id="news" data-fn="news" hidden>
-    <div class="nflt" role="group" aria-label="Mes actifs"><span class="mu">Mes actifs :</span><button class="tb" data-nf="ALL">Tout</button><button class="tb" data-nf="IDX">Nasdaq et S&amp;P 500</button><button class="tb" data-nf="MET">Or et argent</button><button class="tb" data-nf="CL">Pétrole</button><button class="tb" data-nf="EURUSD">EUR/USD</button><button class="tb" data-nf="GBPUSD">GBP/USD</button>
+    <div class="nflt" role="group" aria-label="Mes actifs"><span class="mu">Mes actifs :</span><button class="tb" data-nf="ALL">Tout</button><button class="tb" data-nf="IDX">Nasdaq et S&amp;P 500</button><button class="tb" data-nf="FR">France</button><button class="tb" data-nf="DE">Allemagne</button><button class="tb" data-nf="EZ">Zone euro</button><button class="tb" data-nf="MET">Or et argent</button><button class="tb" data-nf="CL">Pétrole</button><button class="tb" data-nf="EURUSD">EUR/USD</button><button class="tb" data-nf="GBPUSD">GBP/USD</button>
       <button class="tb nnot" id="nnot" hidden>Notifications : désactivées</button><span class="mu nnote" id="nnote"></span></div>
     <div class="newsg">
       <div class="pn nlive"><div class="pt"><b class="ttl">EN DIRECT</b> <span>fil FinancialJuice (version gratuite, environ 15 s de décalage)</span></div>

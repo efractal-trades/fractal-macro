@@ -258,8 +258,8 @@
       svg.append('text').attr('x',w).attr('y',y+11).attr('text-anchor','end').text(sgn(v,f2)).style('fill','var(--fg)').style('font-size','10.5px');});});
   // ---------- InvestingLive ----------
   // ---------- filtre « Mes actifs » (onglet NEWS) ----------
-  const NFG={IDX:['NQ','ES','YM','RTY'],MET:['GC','SI'],CL:['CL'],EURUSD:['EURUSD','DXY'],GBPUSD:['GBPUSD','DXY']};
-  const NFL={IDX:'Nasdaq et S&P 500',MET:'Or et argent',CL:'Pétrole',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
+  const NFG={IDX:['NQ','ES','YM','RTY'],FR:['FCE'],DE:['FDAX'],EZ:['FESX'],MET:['GC','SI'],CL:['CL'],EURUSD:['EURUSD','DXY'],GBPUSD:['GBPUSD','DXY']};
+  const NFL={IDX:'Nasdaq et S&P 500',FR:'France (CAC 40)',DE:'Allemagne (DAX)',EZ:'Zone euro (Euro Stoxx 50)',MET:'Or et argent',CL:'Pétrole',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
   let NF=(LS.get('nf','')||'').split(',').filter(k=>NFG[k]);
   const nfbtn=[...document.querySelectorAll('[data-nf]')];
   const nfSync=()=>nfbtn.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.nf==='ALL'?!NF.length:NF.includes(b.dataset.nf))));
@@ -545,7 +545,7 @@
       const line=div('');line.append(Object.assign(document.createElement('b'),{textContent:lab+' : '}),document.createTextNode('net '+f0s(v)+' contrats, à '+pc+' % de sa fourchette sur '+(win.length>=150?'3 ans':Math.round(win.length/52*10)/10+' ans')+tag+'.'));el.append(line);});
     el.append(div('mu','Dernier rapport : '+dlabel(last.date)+' '+last.date.slice(0,4)+' (positions du mardi, publiées le vendredi).'));});
   // ---------- sentiment des particuliers ----------
-  const SA={NQ:'Nasdaq 100',ES:'S&P 500',GC:'Or',SI:'Argent',CL:'Pétrole WTI',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
+  const SA={NQ:'Nasdaq 100',ES:'S&P 500',FCE:'CAC 40',FDAX:'DAX',FESX:'Euro Stoxx 50',GC:'Or',SI:'Argent',CL:'Pétrole WTI',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
   let SACT=SA[LS.get('sa')]?LS.get('sa'):'NQ';
   const sabtn=[...document.querySelectorAll('[data-sa]')];
   const saSync=()=>sabtn.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.sa===SACT)));
