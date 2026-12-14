@@ -297,9 +297,13 @@
     [f.status==='ok'?f.data:[],d.status==='ok'?d.data:[]].forEach(L=>L.forEach(n=>{if(!n)return;const k=String(n.url||'')||(n.date+n.heure+n.resume);if(seen.has(k))return;seen.add(k);out.push(n);}));
     out.sort((x,y)=>(String(y.date)+' '+String(y.heure||'')).localeCompare(String(x.date)+' '+String(x.heure||'')));
     return {ok:d.status==='ok'||f.status==='ok',err:d.status==='error'&&f.status==='error',data:out};}
-  function newsItem(n){const b=div('res');const h=div('rd',dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:''));
+  const NSRC=[[/^https:\/\/investinglive\.com\//,'InvestingLive'],[/^https:\/\/www\.apollo\.com\//,'Apollo (Daily Spark)']];
+  function newsSrc(n){const u=String(n.url||'');const m=NSRC.find(x=>x[0].test(u));return m?m[1]:'';}
+  function newsItem(n){const b=div('res');const src=newsSrc(n);const h=div('rd');
+      if(src)h.append(Object.assign(document.createElement('b'),{className:'nsrc',textContent:src}),document.createTextNode(' · '));
+      h.append(document.createTextNode(dlabel(n.date)+' '+(n.heure||'')+' · '+(n.theme||'')+(n.codes?' · '+n.codes:'')));
       const t=div('rr');t.append(document.createTextNode((n.resume||'')+' '));
-      const u=String(n.url||'');if(/^https:\/\/investinglive\.com\//.test(u)){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Lire →';a.className='lnk';t.append(a);}
+      const u=String(n.url||'');if(src){const a=document.createElement('a');a.href=u;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Lire →';a.className='lnk';t.append(a);}
       b.append(h,t);if(n.pourquoi){const p=div('rr npq');p.append(Object.assign(document.createElement('b'),{textContent:'Pourquoi ça compte : '}),document.createTextNode(String(n.pourquoi)));b.append(p);}return b;}
   dash.draw('news',el=>{const d=allNews();el.replaceChildren();if(!d.ok){el.textContent=d.err?'Indisponible.':'—';return;}
     const inN=!!el.closest('#news');const ns=d.data.filter(n=>!inN||nfOk(n.codes));if(!ns.length){el.textContent=NF.length&&inN?'Aucune actualité récente pour '+nfLabel()+'.':'Pas de résumé pour l’instant.';return;}
@@ -307,7 +311,7 @@
     if(inN&&ns.length>first){const more=document.createElement('button');more.type='button';more.className='scb nmore';more.textContent='Voir les '+(ns.length-first)+' autres articles';
       more.addEventListener('click',()=>{const frag=document.createDocumentFragment();ns.slice(first).forEach(n=>frag.append(newsItem(n)));more.replaceWith(frag);});el.append(more);}
     if(inN)nfNote(el,ns.length,d.data.length);
-    const s=div('rd mu','Source : investinglive.com (résumés écrits pour Fractal Macro).');el.append(s);});
+    const s=div('rd mu','Sources : InvestingLive et Apollo Daily Spark (résumés écrits pour Fractal Macro).');el.append(s);});
   // ---------- notifications (appli ouverte, sans serveur) ----------
   (function(){const btn=document.getElementById('nnot'),note=document.getElementById('nnote');if(!btn)return;
     if(!('Notification' in window)){if(note)note.textContent='Notifications non disponibles sur cet appareil (sur iPhone, Apple les réserve aux applis avec serveur).';return;}

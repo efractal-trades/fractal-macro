@@ -315,3 +315,5 @@ body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-i
 .ft .npq{color:var(--mut);margin-top:3px}
 .ft .nmore{margin:8px 0}
 .ft .nmore::after{content:""}
+
+.ft .nsrc{color:var(--amb);font-weight:600}
