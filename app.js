@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios','fil'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios','fil','macrohist'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -759,7 +759,9 @@
       const ts=typeof t.ts==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.ts)?t.ts:null;
       if(!code||!dir||!ts)return null;
       return {id:typeof t.id==='string'&&/^[a-z0-9]{6,32}$/.test(t.id)?t.id:Math.random().toString(36).slice(2,12),
-        ts,code,dir,px:nOk(t.px),sl:nOk(t.sl),tp:nOk(t.tp),tech:str(t.tech,2000),
+        ts,code,dir,px:nOk(t.px),sl:nOk(t.sl),risk:nOk(t.risk)!=null&&t.risk>0&&t.risk<=20?t.risk:1,
+        tps:(Array.isArray(t.tps)?t.tps:(nOk(t.tp)!=null?[{p:t.tp,w:100}]:[])).slice(0,3).map(x=>x&&typeof x==='object'?{p:nOk(x.p),w:nOk(x.w)!=null&&x.w>0&&x.w<=100?x.w:null,hit:x.hit===true}:null).filter(x=>x&&x.p!=null&&x.w!=null),
+        rest:['sl','be','px'].includes(t.rest)?t.rest:null,rpx:nOk(t.rpx),tech:str(t.tech,2000),
         avis:Object.prototype.hasOwnProperty.call(AV,t.avis)?t.avis:'',
         macro:MV[t.macro]?t.macro:'nd',mts:typeof t.mts==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.mts)?t.mts:ts.slice(0,10),
         r:nOk(t.r),bilan:str(t.bilan,2000),
@@ -770,12 +772,25 @@
     const today=()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
     const nowTs=()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return today()+'T'+p(d.getHours())+':'+p(d.getMinutes());};
     // lecture de la macro du site pour l'actif, dans le sens du trade : trois niveaux seulement
-    const verdict=(code,dir)=>{const d=dash.data('piliers');if(d.status!=='ok')return 'nd';
-      const rows=d.data.filter(r=>r.index===code&&num(r.value)!=null);if(!rows.length)return 'nd';
+    // jour d'entrée passé : on prend la lecture macro enregistrée ce jour-là (ou le dernier jour connu avant)
+    const level=(m,dir)=>{m=(dir==='long'?1:-1)*m;return m>=0.15?'avec':m<=-0.15?'contre':'neutre';};
+    const verdict=(code,dir,day)=>{
+      if(day&&day<today()){const h=dash.data('macrohist');if(h.status==='ok'){
+        const rows=h.data.filter(r=>r.code===code&&typeof r.date==='string'&&r.date<=day&&num(r.m)!=null).sort((x,y)=>x.date.localeCompare(y.date));
+        if(rows.length)return {v:level(num(rows[rows.length-1].m),dir),d:rows[rows.length-1].date};}}
+      const d=dash.data('piliers');if(d.status!=='ok')return {v:'nd',d:today()};
+      const rows=d.data.filter(r=>r.index===code&&num(r.value)!=null);if(!rows.length)return {v:'nd',d:today()};
       let sw=0,s=0;rows.forEach(r=>{const w=num(r.weight)||1;sw+=w;s+=w*num(r.value);});
-      const m=(dir==='long'?1:-1)*s/sw;return m>=0.15?'avec':m<=-0.15?'contre':'neutre';};
+      return {v:level(s/sw,dir),d:today()};};
+    // gain en R d'une partie de la position fermée au prix p
+    const legR=(t,p,w)=>t.px==null||t.sl==null||t.px===t.sl?null:t.risk*(w/100)*(p-t.px)/(t.px-t.sl);
+    const autoR=t=>{if(t.px==null||t.sl==null||t.px===t.sl)return null;let r=0,used=0;
+      for(const x of t.tps){if(x.hit){r+=legR(t,x.p,x.w);used+=x.w;}}
+      const rest=Math.max(0,100-used);if(rest>0){if(t.rest==='sl')r-=t.risk*rest/100;else if(t.rest==='px'){if(t.rpx==null)return null;r+=legR(t,t.rpx,rest);}else if(t.rest!=='be')return null;}
+      return Math.round(r*100)/100;};
+    const fr=v=>String(v).replace('.',',');
     const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;};
-    const fld=(label,ctrl,tag)=>{const w=el(tag||'label','rfld');w.append(div('mu',label),ctrl);return w;};
+    const fld=(label,ctrl,tag,cls)=>{const w=el(tag||'label','rfld'+(cls?' '+cls:''));w.append(div('mu',label),ctrl);return w;};
     const inp=(ph,mode)=>{const e=el('input');e.type='text';e.placeholder=ph;e.maxLength=40;if(mode)e.inputMode=mode;return e;};
     const sel=(opts)=>{const e=el('select');opts.forEach(([v,t])=>{const o=el('option',null,t);o.value=v;e.append(o);});return e;};
     const redraw=()=>{dash.draw('jrstats');dash.draw('jrlist');};
@@ -783,25 +798,51 @@
     dash.draw('jrform',box=>{if(box.childNodes.length)return;
       const g=div('jform');
       const a=sel([['','Choisir…']].concat(Object.keys(JA).map(k=>[k,JA[k]])));
-      let dir='';const sb=div('jdir');const bl=el('button','tb','Achat'),bs=el('button','tb','Vente');[bl,bs].forEach(b=>{b.type='button';b.setAttribute('aria-pressed','false');});
-      const setDir=v=>{dir=v;bl.setAttribute('aria-pressed',v==='long'?'true':'false');bs.setAttribute('aria-pressed',v==='short'?'true':'false');};
-      bl.addEventListener('click',()=>setDir('long'));bs.addEventListener('click',()=>setDir('short'));sb.append(bl,bs);
+      const seg=(opts,cb)=>{const w=div('jdir');let v='';const bs=opts.map(([k,t])=>{const b=el('button','tb',t);b.type='button';b.setAttribute('aria-pressed','false');
+        b.addEventListener('click',()=>set(k));w.append(b);return [k,b];});
+        const set=k=>{v=k;bs.forEach(([x,b])=>b.setAttribute('aria-pressed',x===k?'true':'false'));if(cb)cb(k);};return {w,set,get:()=>v};};
+      let ready=false;const sd=seg([['long','Achat'],['short','Vente']],()=>calc());
+      const ro=el('input');ro.type='text';ro.inputMode='decimal';ro.maxLength=6;ro.placeholder='ex. 0,75';ro.hidden=true;
+      const rk=seg([['0.25','0,25 R'],['0.5','0,5 R'],['1','1 R'],['x','Autre']],k=>{ro.hidden=k!=='x';if(k==='x'&&ready)ro.focus();calc();});
+      const rw=div();rw.append(rk.w,ro);
+      ro.addEventListener('input',calc);
       const dt=el('input');dt.type='datetime-local';dt.value=nowTs();
-      const px=inp('ex. 8150','decimal'),sl=inp('ex. 8190','decimal'),tp=inp('ex. 8030','decimal');
+      const px=inp('ex. 8150','decimal'),sl=inp('ex. 8190','decimal');[px,sl].forEach(x=>x.addEventListener('input',calc));
+      const tpb=div('jtps');const hd=div('jtpr mu');hd.append(el('span'),el('span',null,'Prix'),el('span',null,'% fermé'),el('span',null,'Gain'));tpb.append(hd);
+      const TP=[0,1,2].map(i=>{const r=div('jtpr');const c=el('input');c.type='checkbox';c.checked=i<2;c.setAttribute('aria-label','Utiliser le TP'+(i+1));
+        const p=inp('TP'+(i+1),'decimal'),w=inp(i<2?'50':'—','decimal');w.maxLength=5;const g=el('span','mu');r.append(c,p,w,g);tpb.append(r);
+        [c,p,w].forEach(x=>x.addEventListener('input',calc));c.addEventListener('change',calc);return {c,p,w,g};});
+      const sum=div('jsum jfull');
       const tech=el('textarea');tech.rows=2;tech.maxLength=2000;tech.placeholder='ex. Swing H4, FVG + continuation après prise de liquidité';
       const av=sel([['','—'],['avec','Avec moi'],['neutre','Neutre'],['contre','Contre moi']]);
       const ok=el('button','tb jok','Enregistrer la position');ok.type='button';const msg=el('span','mu jmsg');
-      g.append(fld('Actif',a),fld('Sens',sb,'div'),fld('Date et heure d\'entrée',dt),fld('Prix d\'entrée',px),fld('Stop',sl),fld('Objectif',tp),
-        fld('Ton avis macro avant d\'entrer (facultatif)',av),fld('Raison technique',tech));
-      box.append(g,ok,msg);
-      ok.addEventListener('click',()=>{msg.textContent='';
-        if(!a.value){msg.textContent='Choisis l\'actif.';return;}if(!dir){msg.textContent='Choisis achat ou vente.';return;}
+      const risk=()=>{const k=rk.get();if(k==='x'){const v=pnum(ro.value);return v!=null&&v>0&&v<=20?v:null;}return +k;};
+      function calc(){sum.replaceChildren();const e=pnum(px.value),s=pnum(sl.value),R=risk();let pc=0,tot=0,ok2=true;
+        TP.forEach(t=>{t.g.textContent='';t.w.disabled=t.p.disabled=!t.c.checked;if(!t.c.checked)return;const p=pnum(t.p.value),w=pnum(t.w.value);
+          if(w==null||w<=0){ok2=false;return;}pc+=w;if(p==null||e==null||s==null||e===s||R==null)return;const gg=R*(w/100)*(p-e)/(e-s);tot+=gg;t.g.textContent=sgn(gg,f2)+' R';});
+        const used=TP.filter(t=>t.c.checked).length;
+        if(used&&pc>0){const l=el('div',pc===100?'up':'dn','Répartition : '+fr(Math.round(pc*10)/10)+' %'+(pc===100?' ✓':' (doit faire 100 %)'));sum.append(l);}
+        if(R!=null&&e!=null&&s!=null&&e!==s&&used&&pc===100)sum.append(div('','Si tout est touché : '+sgn(tot,f2)+' R · perte max : −'+fr(R)+' R'));
+        else if(R!=null)sum.append(div('mu','Perte max : −'+fr(R)+' R'));}
+      g.append(fld('Actif',a),fld('Sens',sd.w,'div'),fld('Risque engagé',rw,'div','jfull'),fld('Date et heure d\'entrée',dt),fld('Prix d\'entrée',px),fld('Stop',sl),
+        fld('Objectifs (coche ceux que tu utilises)',tpb,'div','jfull'),sum,fld('Ton avis macro avant d\'entrer (facultatif)',av,null,'jfull'),fld('Raison technique',tech,null,'jfull'));
+      box.append(g,ok,msg);rk.set('1');ready=true;
+      ok.addEventListener('click',()=>{msg.textContent='';msg.className='mu jmsg';
+        if(!a.value){msg.textContent='Choisis l\'actif.';return;}if(!sd.get()){msg.textContent='Choisis achat ou vente.';return;}
+        const R=risk();if(R==null){msg.textContent='Indique le risque engagé (en R).';return;}
+        const e=pnum(px.value),s=pnum(sl.value);
+        if((e==null)!==(s==null)||(e!=null&&e===s)){msg.textContent='Indique le prix d\'entrée et le stop (ou aucun des deux).';return;}
+        if(e!=null&&((sd.get()==='long'&&s>e)||(sd.get()==='short'&&s<e))){msg.textContent='Le stop est du mauvais côté de l\'entrée.';return;}
+        const tps=[];let pc=0;for(const t of TP){if(!t.c.checked)continue;const p=pnum(t.p.value),w=pnum(t.w.value);if(p==null&&w==null)continue;
+          if(p==null||w==null||w<=0){msg.textContent='Chaque objectif coché a besoin d\'un prix et d\'un %.';return;}tps.push({p,w});pc+=w;}
+        if(tps.length&&Math.abs(pc-100)>0.01){msg.textContent='Les % des objectifs doivent faire 100 %.';return;}
         const ts=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dt.value)?dt.value.slice(0,16):nowTs();
-        const t=clean({ts,code:a.value,dir,px:pnum(px.value),sl:pnum(sl.value),tp:pnum(tp.value),tech:tech.value,avis:av.value,macro:verdict(a.value,dir),mts:today()});
+        const m=verdict(a.value,sd.get(),ts.slice(0,10));
+        const t=clean({ts,code:a.value,dir:sd.get(),px:e,sl:s,risk:R,tps,tech:tech.value,avis:av.value,macro:m.v,mts:m.d});
         if(!t){msg.textContent='Position incomplète.';return;}
         J.unshift(t);save();redraw();
         const v=MV[t.macro];msg.textContent='Enregistrée · '+v[0];msg.className='jmsg '+v[1];
-        a.value='';setDir('');px.value=sl.value=tp.value=tech.value='';av.value='';dt.value=nowTs();});
+        a.value='';sd.set('');rk.set('1');ro.value='';px.value=sl.value=tech.value='';TP.forEach((x,i)=>{x.c.checked=i<2;x.p.value=x.w.value='';});av.value='';dt.value=nowTs();calc();});
     });
 
     // ---------- tableau de bord des résultats ----------
@@ -918,22 +959,36 @@
         if(t.r!=null&&t.cts&&t.cts!==d)h.append(el('span','mu','clôturé '+dlabel(t.cts)));
         if(t.r!=null)h.append(el('span','jr '+(t.r>0?'up':t.r<0?'dn':'mu'),sgn(t.r,f2)+' R'));else h.append(el('span','jv am','Ouverte'));
         c.append(h);
-        const px=[];if(t.px!=null)px.push('Entrée '+pxf(t.px));if(t.sl!=null)px.push('Stop '+pxf(t.sl));if(t.tp!=null)px.push('Objectif '+pxf(t.tp));
-        if(t.px!=null&&t.sl!=null&&t.tp!=null&&t.px!==t.sl){const rr=(t.tp-t.px)/(t.px-t.sl);if(rr>0)px.push('R prévu '+f1(rr));}
-        if(px.length)c.append(div('mu',px.join(' · ')));
+        const px=['Risque '+fr(t.risk)+' R'];if(t.px!=null)px.push('Entrée '+pxf(t.px));if(t.sl!=null)px.push('Stop '+pxf(t.sl));
+        c.append(div('mu',px.join(' · ')));
+        if(t.tps.length){const tl=div('mu');tl.textContent=t.tps.map((x,i)=>{const g=legR(t,x.p,x.w);return (t.r!=null?(x.hit?'✓ ':'✗ '):'')+'TP'+(i+1)+' '+pxf(x.p)+' ('+fr(x.w)+' %'+(g!=null?', '+sgn(g,f2)+' R':'')+')';}).join(' · ');c.append(tl);}
         if(t.mts>d){const gap=(Date.parse(t.mts)-Date.parse(d))/864e5;if(gap>1)c.append(div('mu','Macro relevée le '+dlabel(t.mts)+', pas au moment de l\'entrée.'));}
+        else if(t.mts<d)c.append(div('mu','Macro du '+dlabel(t.mts)+' (dernier relevé avant l\'entrée).'));
         if(t.avis)c.append(div('mu','Mon avis avant d\'entrer : '+AV[t.avis]));
         if(t.tech)c.append(div('jtx',t.tech));
         if(t.bilan)c.append(div('jtx',t.bilan));
         // clôture / modification
         const ed=div('jed');ed.hidden=t.r!=null;
-        const ri=inp('Résultat en R, ex. 2,5 ou −1','text');if(t.r!=null)ri.value=String(t.r).replace('.',',');
+        const hits=t.tps.map((x,i)=>{const l=el('label','jhit');const cbx=el('input');cbx.type='checkbox';cbx.checked=x.hit;l.append(cbx,document.createTextNode(' TP'+(i+1)+' touché ('+pxf(x.p)+')'));return {l,cbx};});
+        let rest=t.rest||(t.r!=null?'':'sl');const rs=div('jdir');const rb=[['sl','Au stop'],['be','Break-even'],['px','À un prix']].map(([k,tx])=>{const b=el('button','tb',tx);b.type='button';b.addEventListener('click',()=>{rest=k;upd();});rs.append(b);return [k,b];});
+        const rp=inp('Prix de sortie','decimal');if(t.rpx!=null)rp.value=fr(t.rpx);
+        const ri=inp('Résultat en R, ex. 2,5 ou −1','text');if(t.r!=null)ri.value=fr(t.r);let manual=t.r!=null;ri.addEventListener('input',()=>{manual=true;});
+        const calcInfo=div('mu');
+        const tmp=()=>Object.assign({},t,{tps:t.tps.map((x,i)=>Object.assign({},x,{hit:hits[i].cbx.checked})),rest,rpx:pnum(rp.value)});
+        const restW=()=>Math.max(0,100-tmp().tps.filter(x=>x.hit).reduce((p,x)=>p+x.w,0));
+        function upd(){rb.forEach(([k,b])=>b.setAttribute('aria-pressed',k===rest?'true':'false'));rp.hidden=rest!=='px';
+          const w=restW();rsWrap.hidden=!t.tps.length||w<=0;
+          const v=autoR(tmp());if(v!=null){calcInfo.textContent='Résultat calculé : '+sgn(v,f2)+' R (modifiable à la main)';if(!manual)ri.value=fr(v);}else calcInfo.textContent=t.px==null?'Sans entrée ni stop, indique le résultat à la main.':'';}
+        hits.forEach(h=>h.cbx.addEventListener('change',()=>{manual=false;upd();}));rp.addEventListener('input',()=>{manual=false;upd();});rb.forEach(([,b])=>b.addEventListener('click',()=>{manual=false;}));
         const bi=el('textarea');bi.rows=2;bi.maxLength=2000;bi.placeholder='Bilan : ce qui s\'est passé, ce que tu retiens';bi.value=t.bilan;
         const cd=el('input');cd.type='date';cd.value=t.cts||today();
         const cb=el('button','tb',t.r!=null?'Enregistrer':'Clôturer');cb.type='button';const em=el('span','mu');
         cb.addEventListener('click',()=>{const r=pnum(ri.value);if(r==null){em.textContent='Indique le résultat en R.';return;}
-          const x=J.find(y=>y.id===t.id);if(!x)return;x.r=r;x.cts=/^\d{4}-\d{2}-\d{2}$/.test(cd.value)?cd.value:today();x.bilan=str(bi.value,2000);save();redraw();});
-        ed.append(fld('Résultat (R)',ri),fld('Date de clôture',cd),fld('Bilan',bi),cb,em);c.append(ed);
+          const x=J.find(y=>y.id===t.id);if(!x)return;const tt=tmp();x.tps=tt.tps;x.rest=tt.tps.length?rest||null:null;x.rpx=rest==='px'?tt.rpx:null;
+          x.r=r;x.cts=/^\d{4}-\d{2}-\d{2}$/.test(cd.value)?cd.value:today();x.bilan=str(bi.value,2000);save();redraw();});
+        if(hits.length){const hw=div('jhits');hw.append(div('mu','Ce qui a été touché'));hits.forEach(h=>hw.append(h.l));ed.append(hw);}
+        const rsWrap=div();rsWrap.append(div('mu','Le reste de la position est sorti'),rs,rp);ed.append(rsWrap);
+        ed.append(calcInfo,fld('Résultat (R)',ri),fld('Date de clôture',cd),fld('Bilan',bi),cb,em);c.append(ed);upd();
         const act=div('jact');
         if(t.r!=null){const m=el('button','tb','Modifier le résultat');m.type='button';m.addEventListener('click',()=>{ed.hidden=!ed.hidden;});act.append(m);}
         const del=el('button','tb','Supprimer');del.type='button';let armed=false;
