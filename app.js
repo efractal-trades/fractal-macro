@@ -968,7 +968,7 @@
         if(t.tech)c.append(div('jtx',t.tech));
         if(t.bilan)c.append(div('jtx',t.bilan));
         // clôture / modification
-        const ed=div('jed');ed.hidden=t.r!=null;
+        const ed=div('jed');ed.hidden=true;
         const hits=t.tps.map((x,i)=>{const l=el('label','jhit');const cbx=el('input');cbx.type='checkbox';cbx.checked=x.hit;l.append(cbx,document.createTextNode(' TP'+(i+1)+' touché ('+pxf(x.p)+')'));return {l,cbx};});
         let rest=t.rest||(t.r!=null?'':'sl');const rs=div('jdir');const rb=[['sl','Au stop'],['be','Break-even'],['px','À un prix']].map(([k,tx])=>{const b=el('button','tb',tx);b.type='button';b.addEventListener('click',()=>{rest=k;upd();});rs.append(b);return [k,b];});
         const rp=inp('Prix de sortie','decimal');if(t.rpx!=null)rp.value=fr(t.rpx);
@@ -982,19 +982,20 @@
         hits.forEach(h=>h.cbx.addEventListener('change',()=>{manual=false;upd();}));rp.addEventListener('input',()=>{manual=false;upd();});rb.forEach(([,b])=>b.addEventListener('click',()=>{manual=false;}));
         const bi=el('textarea');bi.rows=2;bi.maxLength=2000;bi.placeholder='Bilan : ce qui s\'est passé, ce que tu retiens';bi.value=t.bilan;
         const cd=el('input');cd.type='date';cd.value=t.cts||today();
-        const cb=el('button','tb',t.r!=null?'Enregistrer':'Clôturer');cb.type='button';const em=el('span','mu');
+        const cb=el('button','tb jok',t.r!=null?'Enregistrer la modification':'Enregistrer la clôture');cb.type='button';const em=el('span','mu');
         cb.addEventListener('click',()=>{const r=pnum(ri.value);if(r==null){em.textContent='Indique le résultat en R.';return;}
           const x=J.find(y=>y.id===t.id);if(!x)return;const tt=tmp();x.tps=tt.tps;x.rest=tt.tps.length?rest||null:null;x.rpx=rest==='px'?tt.rpx:null;
           x.r=r;x.cts=/^\d{4}-\d{2}-\d{2}$/.test(cd.value)?cd.value:today();x.bilan=str(bi.value,2000);save();redraw();});
         if(hits.length){const hw=div('jhits');hw.append(div('mu','Ce qui a été touché'));hits.forEach(h=>hw.append(h.l));ed.append(hw);}
         const rsWrap=div();rsWrap.append(div('mu','Le reste de la position est sorti'),rs,rp);ed.append(rsWrap);
-        ed.append(calcInfo,fld('Résultat (R)',ri),fld('Date de clôture',cd),fld('Bilan',bi),cb,em);c.append(ed);upd();
+        ed.append(calcInfo,fld('Résultat (R)',ri),fld('Date de clôture',cd),fld('Bilan',bi),cb,em);upd();
         const act=div('jact');
-        if(t.r!=null){const m=el('button','tb','Modifier le résultat');m.type='button';m.addEventListener('click',()=>{ed.hidden=!ed.hidden;});act.append(m);}
+        {const lab=t.r!=null?'Modifier le résultat':'Clôturer';const m=el('button','tb',lab+' ▾');m.type='button';m.setAttribute('aria-expanded','false');
+          m.addEventListener('click',()=>{ed.hidden=!ed.hidden;m.textContent=lab+(ed.hidden?' ▾':' ▴');m.setAttribute('aria-expanded',ed.hidden?'false':'true');});act.append(m);}
         const del=el('button','tb','Supprimer');del.type='button';let armed=false;
         del.addEventListener('click',()=>{if(!armed){armed=true;del.textContent='Confirmer la suppression';setTimeout(()=>{armed=false;del.textContent='Supprimer';},4000);return;}
           J=J.filter(y=>y.id!==t.id);save();redraw();});
-        act.append(del);c.append(act);box.append(c);});
+        act.append(del);c.append(act,ed);box.append(c);});
     });
 
     // sauvegarde : export et import d'un fichier sur l'appareil
