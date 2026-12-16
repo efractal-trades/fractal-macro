@@ -431,9 +431,15 @@
   const DAY=864e5;
   const pd=s=>{const p=String(s).split('-').map(Number);return new Date(Date.UTC(p[0],p[1]-1,p[2]||15));};
   // points d'une série : mensuels (milieu du mois) et, en hebdo, clôtures du vendredi
+  // taux directeur actuel (après la dernière décision), pour prolonger la courbe mensuelle jusqu'à aujourd'hui
+  const RATE_BANK={us_rate:'fed',ez_rate:'bce',de_rate:'bce',fr_rate:'bce',uk_rate:'boe',jp_rate:'boj'};
+  const curRate=col=>{const id=RATE_BANK[col];if(!id)return null;const r=rowOf('anticipations','id',id);if(!r||typeof r.taux!=='string')return null;
+    const v=(r.taux.match(/-?\d+(?:,\d+)?/g)||[]).slice(0,2).map(s=>+s.replace(',','.')).filter(n=>isFinite(n));return v.length?v.reduce((p,n)=>p+n,0)/v.length:null;};
   function pointsOf(col){
     const md=dash.data('macro'),wd=dash.data('hebdo');
     const M=md.status==="ok"?md.data.map(r=>[pd(r.month),num(r[col]),'m']).filter(p=>p[1]!=null):[];
+    const cr=curRate(col);if(cr!=null&&M.length){const now=new Date();const t=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate()));
+      if(t-M[M.length-1][0]>7*DAY)M.push([t,cr,'d']);}
     if(TF!=='W'||wd.status!=="ok")return M;
     const W=wd.data.map(r=>[pd(r.week),num(r[col]),'w']).filter(p=>p[1]!=null);
     if(W.length<8)return M.concat(W.filter(p=>!M.length||p[0]>M[M.length-1][0])).sort((a,b)=>a[0]-b[0]);
@@ -504,9 +510,9 @@
         const ref=vis.map(ps=>nearest(ps,t)).filter(Boolean).sort((a,b)=>(a[2]==='w'?0:1)-(b[2]==='w'?0:1))[0];
         if(!ref){tip.hidden=true;vl.style('display','none');return;}
         vl.attr('x1',x(ref[0])).attr('x2',x(ref[0])).style('display',null);
-        tip.replaceChildren(div('m',ref[2]==='w'?fW(ref[0]):mlabel(ref[0].toISOString().slice(0,7))));
+        tip.replaceChildren(div('m',ref[2]==='w'?fW(ref[0]):ref[2]==='d'?'Aujourd\'hui':mlabel(ref[0].toISOString().slice(0,7))));
         vis.forEach((ps,k)=>{const p=nearest(ps,ref[0]);const v=p?p[1]:null;const isR=!!rspec&&k===vis.length-1;
-          tip.append(div('',(names[k]||allS[k])+' : '+(v==null?'—':(isR?pxf(v):(isS?f0(v):(Math.abs(v)>=1000?f0(v):f2(v))+(unit?' '+unit:''))))+(p&&p[2]==='m'&&TF==='W'?' (moy. du mois)':''))); });
+          tip.append(div('',(names[k]||allS[k])+' : '+(v==null?'—':(isR?pxf(v):(isS?f0(v):(Math.abs(v)>=1000?f0(v):f2(v))+(unit?' '+unit:''))))+(p&&p[2]==='d'?' (taux actuel)':p&&p[2]==='m'&&TF==='W'?' (moy. du mois)':''))); });
         tip.hidden=false;const tw=tip.offsetWidth;let lx=x(ref[0])+10;if(lx+tw>w)lx=x(ref[0])-tw-10;tip.style.left=Math.max(0,lx)+'px';tip.style.top='6px';})
       .on('pointerleave',()=>{tip.hidden=true;vl.style('display','none');});
   });
