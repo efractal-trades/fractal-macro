@@ -37,7 +37,7 @@
   // ---------- navigation ----------
   const fks=[...document.querySelectorAll('.fk')],secs=[...document.querySelectorAll('section[data-fn]')];
   const sks=[...document.querySelectorAll('.sk')],grids=[...document.querySelectorAll('#pays .grid[data-c]')];
-  const redrawCharts=()=>requestAnimationFrame(()=>{dash.draw('lc');dash.draw('pil');dash.draw('cothist');dash.draw('sentbars');});
+  const redrawCharts=()=>requestAnimationFrame(()=>{dash.draw('lc');dash.draw('pil');dash.draw('cothist');dash.draw('sentbars');dash.draw('jrstats');});
   function show(fn){fks.forEach(b=>b.setAttribute('aria-selected',b.dataset.fn===fn?'true':'false'));secs.forEach(s=>{s.hidden=s.dataset.fn!==fn;});
     try{history.replaceState(null,'','#'+fn);}catch(e){} redrawCharts();}
   function country(c){sks.forEach(b=>b.setAttribute('aria-selected',b.dataset.c===c?'true':'false'));grids.forEach(g=>{g.hidden=g.dataset.c!==c;});redrawCharts();}
@@ -48,8 +48,9 @@
   const ordGet=()=>{try{const v=JSON.parse(localStorage.getItem('fm_tabs')||'null');return Array.isArray(v)?v:null;}catch(e){return null;}};
   const ordSet=v=>{try{if(v)localStorage.setItem('fm_tabs',JSON.stringify(v));else localStorage.removeItem('fm_tabs');}catch(e){}};
   function renum(){const cur=[...bar.querySelectorAll('.fk')];KM={};cur.forEach((b,i)=>{KM[String(i+1)]=b.dataset.fn;});}
-  function applyOrder(ord){const ok=Array.isArray(ord)&&ord.length===DEF.length&&DEF.every(f=>ord.includes(f));
-    (ok?ord:DEF).forEach(f=>{const b=fks.find(x=>x.dataset.fn===f);bar.insertBefore(b,hint);});renum();}
+  function applyOrder(ord){let o=Array.isArray(ord)?ord.filter((f,i)=>DEF.includes(f)&&ord.indexOf(f)===i):null;
+    if(o&&o.length){DEF.forEach(f=>{if(!o.includes(f)){const i=DEF.indexOf(f);const nx=DEF.slice(i+1).find(x=>o.includes(x));if(nx)o.splice(o.indexOf(nx),0,f);else o.push(f);}});}else o=DEF;
+    o.forEach(f=>{const b=fks.find(x=>x.dataset.fn===f);bar.insertBefore(b,hint);});renum();}
   applyOrder(ordGet());
   if(hint)hint.addEventListener('dblclick',()=>{ordSet(null);applyOrder(DEF);});
   let drag=null,suppress=false;
@@ -742,5 +743,217 @@
     bar.append(hs,cp);noteEl.append(bar,view);
     // repli mémorisé
     if(LS.get('rt_open')==='0')box.open=false;box.addEventListener('toggle',()=>LS.set('rt_open',box.open?'1':'0'));
+  })();
+  // ---------- position personnelle (journal, gardé uniquement sur cet appareil) ----------
+  (function(){
+    const JA={NQ:'Nasdaq 100',ES:'S&P 500',FCE:'CAC 40',FDAX:'DAX',FESX:'Euro Stoxx 50',GC:'Or',SI:'Argent',CL:'Pétrole',EURUSD:'EUR/USD',GBPUSD:'GBP/USD'};
+    const MV={avec:['Macro avec moi','up'],neutre:['Macro neutre','mu'],contre:['Macro contre moi','dn'],nd:['Macro non disponible','mu']};
+    const AV={'':'—',avec:'Avec moi',neutre:'Neutre',contre:'Contre moi'};
+    const KEY='journal';
+    const pnum=v=>{if(v==null)return null;const s=String(v).trim().replace(/\s/g,'').replace(',','.').replace('−','-');if(s==='')return null;const n=Number(s);return isFinite(n)?n:null;};
+    const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+    const nOk=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e9?v:null;
+    // nettoie chaque ligne (stockage et import) : seuls les champs connus, avec leur type
+    const clean=t=>{if(!t||typeof t!=='object')return null;
+      const code=JA[t.code]?t.code:null,dir=t.dir==='long'||t.dir==='short'?t.dir:null;
+      const ts=typeof t.ts==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.ts)?t.ts:null;
+      if(!code||!dir||!ts)return null;
+      return {id:typeof t.id==='string'&&/^[a-z0-9]{6,32}$/.test(t.id)?t.id:Math.random().toString(36).slice(2,12),
+        ts,code,dir,px:nOk(t.px),sl:nOk(t.sl),tp:nOk(t.tp),tech:str(t.tech,2000),
+        avis:Object.prototype.hasOwnProperty.call(AV,t.avis)?t.avis:'',
+        macro:MV[t.macro]?t.macro:'nd',mts:typeof t.mts==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.mts)?t.mts:ts.slice(0,10),
+        r:nOk(t.r),bilan:str(t.bilan,2000),
+        cts:nOk(t.r)!=null&&typeof t.cts==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.cts)?t.cts:null};};
+    const loadJ=()=>{try{const v=JSON.parse(LS.get(KEY,'[]'));return Array.isArray(v)?v.map(clean).filter(Boolean).slice(0,3000):[];}catch(e){return [];}};
+    let J=loadJ();
+    const save=()=>LS.set(KEY,JSON.stringify(J));
+    const today=()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
+    const nowTs=()=>{const d=new Date();const p=n=>String(n).padStart(2,'0');return today()+'T'+p(d.getHours())+':'+p(d.getMinutes());};
+    // lecture de la macro du site pour l'actif, dans le sens du trade : trois niveaux seulement
+    const verdict=(code,dir)=>{const d=dash.data('piliers');if(d.status!=='ok')return 'nd';
+      const rows=d.data.filter(r=>r.index===code&&num(r.value)!=null);if(!rows.length)return 'nd';
+      let sw=0,s=0;rows.forEach(r=>{const w=num(r.weight)||1;sw+=w;s+=w*num(r.value);});
+      const m=(dir==='long'?1:-1)*s/sw;return m>=0.15?'avec':m<=-0.15?'contre':'neutre';};
+    const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=String(text);return e;};
+    const fld=(label,ctrl,tag)=>{const w=el(tag||'label','rfld');w.append(div('mu',label),ctrl);return w;};
+    const inp=(ph,mode)=>{const e=el('input');e.type='text';e.placeholder=ph;e.maxLength=40;if(mode)e.inputMode=mode;return e;};
+    const sel=(opts)=>{const e=el('select');opts.forEach(([v,t])=>{const o=el('option',null,t);o.value=v;e.append(o);});return e;};
+    const redraw=()=>{dash.draw('jrstats');dash.draw('jrlist');};
+
+    dash.draw('jrform',box=>{if(box.childNodes.length)return;
+      const g=div('jform');
+      const a=sel([['','Choisir…']].concat(Object.keys(JA).map(k=>[k,JA[k]])));
+      let dir='';const sb=div('jdir');const bl=el('button','tb','Achat'),bs=el('button','tb','Vente');[bl,bs].forEach(b=>{b.type='button';b.setAttribute('aria-pressed','false');});
+      const setDir=v=>{dir=v;bl.setAttribute('aria-pressed',v==='long'?'true':'false');bs.setAttribute('aria-pressed',v==='short'?'true':'false');};
+      bl.addEventListener('click',()=>setDir('long'));bs.addEventListener('click',()=>setDir('short'));sb.append(bl,bs);
+      const dt=el('input');dt.type='datetime-local';dt.value=nowTs();
+      const px=inp('ex. 8150','decimal'),sl=inp('ex. 8190','decimal'),tp=inp('ex. 8030','decimal');
+      const tech=el('textarea');tech.rows=2;tech.maxLength=2000;tech.placeholder='ex. Swing H4, FVG + continuation après prise de liquidité';
+      const av=sel([['','—'],['avec','Avec moi'],['neutre','Neutre'],['contre','Contre moi']]);
+      const ok=el('button','tb jok','Enregistrer la position');ok.type='button';const msg=el('span','mu jmsg');
+      g.append(fld('Actif',a),fld('Sens',sb,'div'),fld('Date et heure d\'entrée',dt),fld('Prix d\'entrée',px),fld('Stop',sl),fld('Objectif',tp),
+        fld('Ton avis macro avant d\'entrer (facultatif)',av),fld('Raison technique',tech));
+      box.append(g,ok,msg);
+      ok.addEventListener('click',()=>{msg.textContent='';
+        if(!a.value){msg.textContent='Choisis l\'actif.';return;}if(!dir){msg.textContent='Choisis achat ou vente.';return;}
+        const ts=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dt.value)?dt.value.slice(0,16):nowTs();
+        const t=clean({ts,code:a.value,dir,px:pnum(px.value),sl:pnum(sl.value),tp:pnum(tp.value),tech:tech.value,avis:av.value,macro:verdict(a.value,dir),mts:today()});
+        if(!t){msg.textContent='Position incomplète.';return;}
+        J.unshift(t);save();redraw();
+        const v=MV[t.macro];msg.textContent='Enregistrée · '+v[0];msg.className='jmsg '+v[1];
+        a.value='';setDir('');px.value=sl.value=tp.value=tech.value='';av.value='';dt.value=nowTs();});
+    });
+
+    // ---------- tableau de bord des résultats ----------
+    let JF=LS.get('jr_f','all');if(!['all','avec','neutre','contre'].includes(JF))JF='all';
+    const SVG='http://www.w3.org/2000/svg';
+    const sv=(tag,at,st)=>{const e=document.createElementNS(SVG,tag);Object.keys(at||{}).forEach(k=>e.setAttribute(k,at[k]));Object.keys(st||{}).forEach(k=>e.style.setProperty(k,st[k]));return e;};
+    const arcP=(cx,cy,r,a0,a1)=>{const p=a=>[cx+r*Math.cos(a),cy+r*Math.sin(a)];const [x0,y0]=p(a0),[x1,y1]=p(a1);return 'M'+x0+' '+y0+' A'+r+' '+r+' 0 '+(Math.abs(a1-a0)>Math.PI?1:0)+' 1 '+x1+' '+y1;};
+    // demi-cercle (taux de réussite) : vert = gagnants, rouge = perdants
+    const gauge=fr=>{const s=sv('svg',{viewBox:'0 0 100 56',class:'jg'});const bg={fill:'none','stroke-width':'9','stroke-linecap':'round'};
+      if(fr==null){s.append(sv('path',Object.assign({d:arcP(50,50,40,Math.PI,2*Math.PI)},bg),{stroke:'var(--ln)'}));return s;}
+      const m=Math.PI+Math.PI*Math.min(Math.max(fr,0),1);
+      if(fr<1)s.append(sv('path',Object.assign({d:arcP(50,50,40,m,2*Math.PI)},bg),{stroke:'var(--dn)'}));
+      if(fr>0)s.append(sv('path',Object.assign({d:arcP(50,50,40,Math.PI,m)},bg),{stroke:'var(--up)'}));return s;};
+    // anneau (profit factor) : part des gains dans gains + pertes
+    const ring=fr=>{const s=sv('svg',{viewBox:'0 0 100 100',class:'jg jring'});const c={cx:50,cy:50,r:38,fill:'none','stroke-width':'9'};
+      s.append(sv('circle',c,{stroke:fr==null?'var(--ln)':'var(--dn)'}));
+      if(fr!=null&&fr>0){if(fr>=1)s.append(sv('circle',c,{stroke:'var(--up)'}));else s.append(sv('path',{d:arcP(50,50,38,-Math.PI/2,-Math.PI/2+2*Math.PI*fr),fill:'none','stroke-width':'9'},{stroke:'var(--up)'}));}
+      return s;};
+    const card=(title,val,cls,extra,wide)=>{const c=div('jk'+(wide?' jkw':''));const l=div('jkl');l.append(div('jkt',title),Object.assign(div('jkv '+(cls||''),val)));c.append(l);if(extra)c.append(extra);return c;};
+    const closeDay=t=>t.cts||t.ts.slice(0,10);
+
+    dash.draw('jrstats',box=>{box.replaceChildren();
+      // filtre selon la macro
+      const fb=div('jflt');fb.append(el('span','mu','Afficher :'));
+      [['all','Tous mes trades'],['avec','Macro avec moi'],['neutre','Macro neutre'],['contre','Macro contre moi']].forEach(([k,t])=>{
+        const b=el('button','tb',t);b.type='button';b.setAttribute('aria-pressed',JF===k?'true':'false');
+        b.addEventListener('click',()=>{JF=k;LS.set('jr_f',k);dash.draw('jrstats');});fb.append(b);});
+      box.append(fb);
+      const all=J.filter(t=>t.r!=null),op=J.length-all.length;
+      const cl=JF==='all'?all:all.filter(t=>t.macro===JF);
+      const W=cl.filter(t=>t.r>0),Lo=cl.filter(t=>t.r<0),be=cl.length-W.length-Lo.length;
+      const sW=W.reduce((p,t)=>p+t.r,0),sL=-Lo.reduce((p,t)=>p+t.r,0),net=sW-sL;
+      // ligne 1 : quatre cartes
+      const k=div('jkg');
+      k.append(card('Résultat net',cl.length?sgn(net,f2)+' R':'—',net>0?'up':net<0?'dn':'',div('jkn mu',cl.length+' trade'+(cl.length>1?'s':'')+' clôturé'+(cl.length>1?'s':''))));
+      const wf=W.length+Lo.length?W.length/(W.length+Lo.length):null;
+      const gw=div('jkx');gw.append(gauge(wf));const gl=div('jgl');gl.append(el('span','up',String(W.length)),el('span','mu',String(be)),el('span','dn',String(Lo.length)));gw.append(gl);
+      k.append(card('Trades gagnants',wf==null?'—':f0(100*wf)+' %','',gw));
+      const pf=sL>0?sW/sL:null;
+      k.append(card('Profit factor',sL>0?f2(pf):(sW>0?'aucune perte':'—'),'',ring(sW+sL>0?sW/(sW+sL):null)));
+      const aW=W.length?sW/W.length:null,aL=Lo.length?sL/Lo.length:null;
+      const bw=div('jkx jbarw');const bb=div('jbb');
+      if(aW!=null||aL!=null){const g=aW||0,r=aL||0;const fg=g+r>0?g/(g+r):0.5;const x1=div('jbg');x1.style.flex=String(fg);const x2=div('jbr');x2.style.flex=String(1-fg);bb.append(x1,x2);}else bb.append(div('jbe'));
+      const bl=div('jbl');bl.append(el('span','up',aW==null?'—':'+'+f2(aW)+' R'),el('span','dn',aL==null?'—':'−'+f2(aL)+' R'));bw.append(bb,bl);
+      k.append(card('Gain moyen / perte moyenne',aW!=null&&aL!=null?f2(aW/aL):'—','',bw,true));
+      box.append(k);
+      // ligne 2 : suivi des jours et courbe cumulée
+      const g2=div('jkg2');
+      const pt=div('jk jkc');pt.append(div('jkt','Suivi des résultats'),div('jkn mu','Chaque case est un jour de clôture : vert si gagné, rouge si perdu.'));
+      const byDay={};cl.forEach(t=>{const d=closeDay(t);byDay[d]=(byDay[d]||0)+t.r;});
+      const cal=div('jcal');const now=new Date();now.setHours(12,0,0,0);
+      const dow=(now.getDay()+6)%7;const start=new Date(now);start.setDate(now.getDate()-dow-7*15);
+      const iso=d=>{const p=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate());};
+      const mrow=div('jcm');mrow.append(div('jcd',''));let lastM=-1;
+      for(let w=0;w<16;w++){const d=new Date(start);d.setDate(start.getDate()+7*w);const e=new Date(d);e.setDate(d.getDate()+6);const m=e.getMonth();mrow.append(div('jcmo',m!==lastM&&e.getDate()<=7?MOIS[m]:''));lastM=m;}
+      cal.append(mrow);
+      ['Lun','Mar','Mer','Jeu','Ven','Sam','Dim'].forEach((n,di)=>{const row=div('jcr');row.append(div('jcd mu',n));
+        for(let w=0;w<16;w++){const d=new Date(start);d.setDate(start.getDate()+7*w+di);const s=iso(d);const c=div('jcc');
+          if(d>now)c.classList.add('fut');else if(byDay[s]!=null){c.classList.add(byDay[s]>0?'win':byDay[s]<0?'loss':'flat');c.title=dlabel(s)+' : '+sgn(byDay[s],f2)+' R';}
+          row.append(c);}
+        cal.append(row);});
+      pt.append(cal);
+      const cu=div('jk jkc');cu.append(div('jkt','Résultat net cumulé (en R)'));const ch=div('jcu');cu.append(ch);
+      g2.append(pt,cu);box.append(g2);
+      const days=Object.keys(byDay).sort();
+      if(!days.length)ch.append(div('mu jcue','Aucun trade clôturé à afficher pour l\'instant.'));
+      else requestAnimationFrame(()=>{const Wd=ch.clientWidth;if(!Wd)return;const H=180,ml=36,mr=8,mt=8,mb=20;
+        let c=0;const pts=[{d:null,v:0}].concat(days.map(d=>{c+=byDay[d];return {d,v:c};}));
+        const x=d3.scaleLinear().domain([0,pts.length-1]).range([ml,Wd-mr]);
+        const lo=Math.min(0,d3.min(pts,p=>p.v)),hi=Math.max(0,d3.max(pts,p=>p.v));const pad=(hi-lo)*0.08||1;
+        const y=d3.scaleLinear().domain([lo-pad,hi+pad]).range([H-mb,mt]);
+        const s=sv('svg',{viewBox:'0 0 '+Wd+' '+H,width:Wd,height:H,class:'jcs'});
+        const id='jclip'+Math.random().toString(36).slice(2,8);const defs=sv('defs');
+        const ca=sv('clipPath',{id:id+'a'});ca.append(sv('rect',{x:0,y:0,width:Wd,height:y(0)}));
+        const cb=sv('clipPath',{id:id+'b'});cb.append(sv('rect',{x:0,y:y(0),width:Wd,height:H}));defs.append(ca,cb);s.append(defs);
+        y.ticks(4).forEach(t=>{s.append(sv('line',{x1:ml,x2:Wd-mr,y1:y(t),y2:y(t)},{stroke:'var(--grid)'}));
+          const tx=sv('text',{x:ml-4,y:y(t)+3,'text-anchor':'end','font-size':'10'},{fill:'var(--mut)'});tx.textContent=L.format(',.1~f')(t);s.append(tx);});
+        const area=d3.area().x((p,i)=>x(i)).y0(y(0)).y1(p=>y(p.v)),line=d3.line().x((p,i)=>x(i)).y(p=>y(p.v));
+        s.append(sv('path',{d:area(pts),'clip-path':'url(#'+id+'a)','fill-opacity':'0.25'},{fill:'var(--up)'}));
+        s.append(sv('path',{d:area(pts),'clip-path':'url(#'+id+'b)','fill-opacity':'0.25'},{fill:'var(--dn)'}));
+        s.append(sv('path',{d:line(pts),'clip-path':'url(#'+id+'a)',fill:'none','stroke-width':'2'},{stroke:'var(--up)'}));
+        s.append(sv('path',{d:line(pts),'clip-path':'url(#'+id+'b)',fill:'none','stroke-width':'2'},{stroke:'var(--dn)'}));
+        s.append(sv('line',{x1:ml,x2:Wd-mr,y1:y(0),y2:y(0)},{stroke:'var(--zero)'}));
+        [[1,days[0]],[pts.length-1,days[days.length-1]]].forEach(([i,d],j)=>{if(!j&&pts.length<3)return;const tx=sv('text',{x:x(i),y:H-5,'text-anchor':j?'end':'start','font-size':'10'},{fill:'var(--mut)'});tx.textContent=dlabel(d);s.append(tx);});
+        ch.append(s);});
+      // ligne 3 : comparaison selon la macro
+      const mc=div('jk jkm');mc.append(div('jkt','Selon la macro au moment de l\'entrée'));
+      const tw=div('tw');const t=el('table');const th=el('thead');const hr=el('tr');
+      ['','Trades','Gagnants','R total','R moyen'].forEach((x,i)=>hr.append(el('th',i?'n':null,x)));th.append(hr);
+      const tb=el('tbody');
+      const line=(lab,cls,arr)=>{const tr=el('tr');tr.append(td(lab,cls));
+        if(!arr.length){tr.append(td('0','n'),td('—','n'),td('—','n'),td('—','n'));tb.append(tr);return;}
+        const w=arr.filter(x=>x.r>0).length,l=arr.filter(x=>x.r<0).length,s=arr.reduce((p,x)=>p+x.r,0);
+        tr.append(td(arr.length,'n'),td(w+l?f0(100*w/(w+l))+' %':'—','n'),td(sgn(s,f2)+' R','n '+(s>0?'up':s<0?'dn':'')),td(sgn(s/arr.length,f2)+' R','n'));tb.append(tr);};
+      line('Macro avec moi','up',all.filter(x=>x.macro==='avec'));
+      line('Macro neutre','mu',all.filter(x=>x.macro==='neutre'));
+      line('Macro contre moi','dn',all.filter(x=>x.macro==='contre'));
+      const nd=all.filter(x=>x.macro==='nd');if(nd.length)line('Non disponible','mu',nd);
+      line('Total','',all);t.append(th,tb);tw.append(t);mc.append(tw);
+      const ja=J.filter(x=>x.avis&&x.macro!=='nd');
+      if(ja.length){const same=ja.filter(x=>x.avis===x.macro).length;mc.append(div('rd mu','Ton avis avant d\'entrer était le même que celui du site '+same+' fois sur '+ja.length+'.'));}
+      if(op)mc.append(div('rd mu','Positions encore ouvertes : '+op+'.'));
+      if(all.length&&all.length<20)mc.append(div('rd mu','Moins de 20 trades clôturés : les écarts peuvent encore venir du hasard.'));
+      box.append(mc);
+    });
+
+    dash.draw('jrlist',box=>{box.replaceChildren();
+      if(!J.length){box.append(div('mu','Aucune position pour l\'instant.'));return;}
+      J.slice().sort((x,y)=>y.ts.localeCompare(x.ts)).slice(0,300).forEach(t=>{
+        const c=div('jcard');const h=div('jh');
+        const d=t.ts.slice(0,10),hm=t.ts.slice(11,16).replace(':','h');
+        h.append(el('b',null,JA[t.code]),el('span',t.dir==='long'?'up':'dn',t.dir==='long'?'Achat':'Vente'),el('span','mu',dlabel(d)+' '+d.slice(0,4)+' · '+hm));
+        const v=MV[t.macro];h.append(el('span','jv '+v[1],v[0]));
+        if(t.r!=null&&t.cts&&t.cts!==d)h.append(el('span','mu','clôturé '+dlabel(t.cts)));
+        if(t.r!=null)h.append(el('span','jr '+(t.r>0?'up':t.r<0?'dn':'mu'),sgn(t.r,f2)+' R'));else h.append(el('span','jv am','Ouverte'));
+        c.append(h);
+        const px=[];if(t.px!=null)px.push('Entrée '+pxf(t.px));if(t.sl!=null)px.push('Stop '+pxf(t.sl));if(t.tp!=null)px.push('Objectif '+pxf(t.tp));
+        if(t.px!=null&&t.sl!=null&&t.tp!=null&&t.px!==t.sl){const rr=(t.tp-t.px)/(t.px-t.sl);if(rr>0)px.push('R prévu '+f1(rr));}
+        if(px.length)c.append(div('mu',px.join(' · ')));
+        if(t.mts>d){const gap=(Date.parse(t.mts)-Date.parse(d))/864e5;if(gap>1)c.append(div('mu','Macro relevée le '+dlabel(t.mts)+', pas au moment de l\'entrée.'));}
+        if(t.avis)c.append(div('mu','Mon avis avant d\'entrer : '+AV[t.avis]));
+        if(t.tech)c.append(div('jtx',t.tech));
+        if(t.bilan)c.append(div('jtx',t.bilan));
+        // clôture / modification
+        const ed=div('jed');ed.hidden=t.r!=null;
+        const ri=inp('Résultat en R, ex. 2,5 ou −1','text');if(t.r!=null)ri.value=String(t.r).replace('.',',');
+        const bi=el('textarea');bi.rows=2;bi.maxLength=2000;bi.placeholder='Bilan : ce qui s\'est passé, ce que tu retiens';bi.value=t.bilan;
+        const cd=el('input');cd.type='date';cd.value=t.cts||today();
+        const cb=el('button','tb',t.r!=null?'Enregistrer':'Clôturer');cb.type='button';const em=el('span','mu');
+        cb.addEventListener('click',()=>{const r=pnum(ri.value);if(r==null){em.textContent='Indique le résultat en R.';return;}
+          const x=J.find(y=>y.id===t.id);if(!x)return;x.r=r;x.cts=/^\d{4}-\d{2}-\d{2}$/.test(cd.value)?cd.value:today();x.bilan=str(bi.value,2000);save();redraw();});
+        ed.append(fld('Résultat (R)',ri),fld('Date de clôture',cd),fld('Bilan',bi),cb,em);c.append(ed);
+        const act=div('jact');
+        if(t.r!=null){const m=el('button','tb','Modifier le résultat');m.type='button';m.addEventListener('click',()=>{ed.hidden=!ed.hidden;});act.append(m);}
+        const del=el('button','tb','Supprimer');del.type='button';let armed=false;
+        del.addEventListener('click',()=>{if(!armed){armed=true;del.textContent='Confirmer la suppression';setTimeout(()=>{armed=false;del.textContent='Supprimer';},4000);return;}
+          J=J.filter(y=>y.id!==t.id);save();redraw();});
+        act.append(del);c.append(act);box.append(c);});
+    });
+
+    // sauvegarde : export et import d'un fichier sur l'appareil
+    const exp=document.getElementById('jr-exp'),imp=document.getElementById('jr-imp'),jm=document.getElementById('jr-msg');
+    if(exp)exp.addEventListener('click',()=>{try{const b=new Blob([JSON.stringify(J,null,1)],{type:'application/json'});const u=URL.createObjectURL(b);
+      const l=document.createElement('a');l.href=u;l.download='fractal-macro-journal-'+today()+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
+      jm.textContent='Sauvegarde téléchargée.';}catch(e){jm.textContent='Export impossible sur ce navigateur.';}});
+    if(imp)imp.addEventListener('change',()=>{const f=imp.files&&imp.files[0];imp.value='';if(!f)return;
+      if(f.size>2e6){jm.textContent='Fichier trop gros.';return;}
+      f.text().then(s=>{let v;try{v=JSON.parse(s);}catch(e){jm.textContent='Fichier illisible.';return;}
+        if(!Array.isArray(v)){jm.textContent='Ce n\'est pas une sauvegarde du journal.';return;}
+        const rows=v.map(clean).filter(Boolean);const ids=new Set(J.map(x=>x.id));let n=0;
+        rows.forEach(x=>{if(!ids.has(x.id)){J.push(x);ids.add(x.id);n++;}});J=J.slice(0,3000);save();redraw();
+        jm.textContent=n+' position'+(n>1?'s':'')+' importée'+(n>1?'s':'')+(rows.length-n?' ('+(rows.length-n)+' déjà présente'+(rows.length-n>1?'s':'')+')':'')+'.';})
+      .catch(()=>{jm.textContent='Lecture du fichier impossible.';});});
   })();
 })();

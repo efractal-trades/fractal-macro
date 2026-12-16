@@ -15,10 +15,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="theme.js?v=20261214b"></script>
-<link rel="stylesheet" href="style.css?v=20261214b">
+<script src="theme.js?v=20261216a"></script>
+<link rel="stylesheet" href="style.css?v=20261216a">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261214b" defer></script>
+<script src="app.js?v=20261216a" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -30,6 +30,7 @@
     <button class="fk" role="tab" data-fn="sem" aria-selected="false">SEMAINE</button>
     <button class="fk" role="tab" data-fn="pos" aria-selected="false">TAUX ET POSITIONS</button>
     <button class="fk" role="tab" data-fn="news" aria-selected="false">NEWS</button>
+    <button class="fk" role="tab" data-fn="jr" aria-selected="false">POSITION PERSONNELLE</button>
     <button class="fk" role="tab" data-fn="lex" aria-selected="false">LEXIQUE</button>
     <div class="hint" id="fk-hint" title="Double-clic : remettre l'ordre d'origine">maintenir un onglet pour le déplacer</div>
     <div class="gear" id="gear"><button type="button" aria-haspopup="true" aria-expanded="false" aria-label="Réglages : thème de couleur" title="Réglages">⚙</button>
@@ -274,6 +275,17 @@
         <div class="pn"><div class="pt">PROCHAINS RÉSULTATS ET RENDEZ-VOUS TECH <span>7 prochains jours</span></div><div class="pb" data-draw="earnup">—</div></div>
         <div class="pn"><div class="pt">DERNIERS RÉSULTATS PUBLIÉS <span>effet estimé sur l'indice</span></div><div class="pb" data-draw="earnlast">—</div></div>
       </div>
+    </div>
+  </section>
+
+  <section class="scr" id="jr" data-fn="jr" hidden>
+    <div class="pn"><div class="pt"><b class="ttl">MES RÉSULTATS</b> <span>en R · trades clôturés</span></div>
+      <div class="pb"><div data-draw="jrstats"></div></div></div>
+    <div class="grid2 jgrid">
+      <div class="pn"><div class="pt"><b class="ttl">NOUVELLE POSITION</b> <span>la macro est relevée au moment où tu enregistres</span></div>
+        <div class="pb"><p class="note top">Ton journal reste uniquement sur cet appareil, il n'est jamais envoyé en ligne. Pense à exporter une sauvegarde de temps en temps.</p><div data-draw="jrform"></div></div></div>
+      <div class="pn"><div class="pt"><b class="ttl">MES POSITIONS</b> <span>les plus récentes en haut</span></div>
+        <div class="pb"><div data-draw="jrlist"></div><div class="jbar"><button type="button" class="tb" id="jr-exp">Exporter une sauvegarde</button><label class="tb jimp">Importer une sauvegarde<input type="file" id="jr-imp" accept="application/json,.json" hidden></label><span class="mu" id="jr-msg"></span></div></div></div>
     </div>
   </section>
 
