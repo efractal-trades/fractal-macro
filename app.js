@@ -1,7 +1,7 @@
 'use strict';
 (function(){
   // ---------- données ----------
-  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios','fil','macrohist'];
+  const IDS=['macro','indices','piliers','snapshot','synthese','resultats','geo','calendrier','anticipations','cot','plan','news','hebdo','cothist','sentiment','senthist','cotlegs','scenarios','fil','macrohist','pilhist'];
   const store={}; IDS.forEach(id=>{store[id]={status:'loading',data:[]};});
   const draws={};
   const dash={
@@ -760,6 +760,8 @@
     const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
     const nOk=v=>typeof v==='number'&&isFinite(v)&&Math.abs(v)<1e9?v:null;
     // nettoie chaque ligne (stockage et import) : seuls les champs connus, avec leur type
+    const cleanPil=p=>{if(!p||typeof p!=='object'||Array.isArray(p))return null;const o={};let n=0;
+      for(const k of Object.keys(p)){if(n>=16)break;const v=p[k];if(typeof k==='string'&&k.length<=60&&typeof v==='number'&&isFinite(v)&&Math.abs(v)<=1){o[k]=v;n++;}}return n?o:null;};
     const clean=t=>{if(!t||typeof t!=='object')return null;
       const code=JA[t.code]?t.code:null,dir=t.dir==='long'||t.dir==='short'?t.dir:null;
       const ts=typeof t.ts==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(t.ts)?t.ts:null;
@@ -768,6 +770,7 @@
         ts,code,dir,px:nOk(t.px),sl:nOk(t.sl),risk:nOk(t.risk)!=null&&t.risk>0&&t.risk<=20?t.risk:1,
         tps:(Array.isArray(t.tps)?t.tps:(nOk(t.tp)!=null?[{p:t.tp,w:100}]:[])).slice(0,3).map(x=>x&&typeof x==='object'?{p:nOk(x.p),w:nOk(x.w)!=null&&x.w>0&&x.w<=100?x.w:null,hit:x.hit===true}:null).filter(x=>x&&x.p!=null&&x.w!=null),
         rest:['sl','be','px'].includes(t.rest)?t.rest:null,rpx:nOk(t.rpx),tech:str(t.tech,2000),
+        pil:cleanPil(t.pil),shots:Array.isArray(t.shots)?t.shots.filter(s=>typeof s==='string'&&/^[a-z0-9]{6,32}$/.test(s)).slice(0,12):[],
         avis:Object.prototype.hasOwnProperty.call(AV,t.avis)?t.avis:'',
         macro:MV[t.macro]?t.macro:'nd',mts:typeof t.mts==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.mts)?t.mts:ts.slice(0,10),
         r:nOk(t.r),bilan:str(t.bilan,2000),
@@ -788,6 +791,12 @@
       const rows=d.data.filter(r=>r.index===code&&num(r.value)!=null);if(!rows.length)return {v:'nd',d:today()};
       let sw=0,s=0;rows.forEach(r=>{const w=num(r.weight)||1;sw+=w;s+=w*num(r.value);});
       return {v:level(s/sw,dir),d:today()};};
+    // détail des piliers macro au moment de l'entrée (enregistré, sinon historique du jour)
+    const pilAt=(code,day)=>{
+      if(day&&day<today()){const h=dash.data('pilhist');if(h.status==='ok'){const rows=h.data.filter(r=>r.code===code&&typeof r.date==='string'&&r.date<=day).sort((x,y)=>x.date.localeCompare(y.date));
+        if(rows.length)return cleanPil(rows[rows.length-1].p);}}
+      const d=dash.data('piliers');if(d.status!=='ok')return null;const o={};d.data.filter(r=>r.index===code&&num(r.value)!=null).forEach(r=>{o[r.label]=num(r.value);});return cleanPil(o);};
+    const pilOf=t=>t.pil||pilAt(t.code,t.mts);
     // gain en R d'une partie de la position fermée au prix p
     const legR=(t,p,w)=>t.px==null||t.sl==null||t.px===t.sl?null:t.risk*(w/100)*(p-t.px)/(t.px-t.sl);
     const autoR=t=>{if(t.px==null||t.sl==null||t.px===t.sl)return null;let r=0,used=0;
@@ -799,7 +808,22 @@
     const fld=(label,ctrl,tag,cls)=>{const w=el(tag||'label','rfld'+(cls?' '+cls:''));w.append(div('mu',label),ctrl);return w;};
     const inp=(ph,mode)=>{const e=el('input');e.type='text';e.placeholder=ph;e.maxLength=40;if(mode)e.inputMode=mode;return e;};
     const sel=(opts)=>{const e=el('select');opts.forEach(([v,t])=>{const o=el('option',null,t);o.value=v;e.append(o);});return e;};
-    const redraw=()=>{dash.draw('jrstats');dash.draw('jrlist');};
+    const redraw=()=>{dash.draw('jrstats');dash.draw('jrlist');dash.draw('jrdone');};
+    // captures d'écran : gardées sur l'appareil (IndexedDB), jamais envoyées en ligne
+    const IDB=(()=>{let p=null;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('fm_journal',1);
+        r.onupgradeneeded=()=>r.result.createObjectStore('img');r.onsuccess=()=>res(r.result);r.onerror=()=>{p=null;rej(r.error);};}));
+      const tx=(mode,fn)=>open().then(db=>new Promise((res,rej)=>{const t=db.transaction('img',mode);const q=fn(t.objectStore('img'));
+        t.oncomplete=()=>res(q&&'result' in q?q.result:undefined);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);}));
+      return {get:id=>tx('readonly',s=>s.get(id)),put:(id,v)=>tx('readwrite',s=>s.put(v,id)),del:id=>tx('readwrite',s=>s.delete(id))};})();
+    const IMG_RE=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/;
+    const newId=()=>Math.random().toString(36).slice(2,12)+Math.random().toString(36).slice(2,6);
+    // réduit l'image (1600 px max) et la réencode en JPEG : plus légère et nettoyée
+    const shrink=f=>new Promise((res,rej)=>{if(!/^image\//.test(f.type)||f.size>25e6){rej(new Error('type'));return;}
+      const fr=new FileReader();fr.onerror=()=>rej(fr.error);fr.onload=()=>{const im=new Image();im.onerror=()=>rej(new Error('img'));
+        im.onload=()=>{const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight));const cv=document.createElement('canvas');
+          cv.width=Math.max(1,Math.round(im.naturalWidth*k));cv.height=Math.max(1,Math.round(im.naturalHeight*k));
+          const cx=cv.getContext('2d');cx.fillStyle='#fff';cx.fillRect(0,0,cv.width,cv.height);cx.drawImage(im,0,0,cv.width,cv.height);
+          const u=cv.toDataURL('image/jpeg',0.82);IMG_RE.test(u)?res(u):rej(new Error('enc'));};im.src=fr.result;};fr.readAsDataURL(f);});
 
     dash.draw('jrform',box=>{if(box.childNodes.length)return;
       const g=div('jform');
@@ -844,7 +868,7 @@
         if(tps.length&&Math.abs(pc-100)>0.01){msg.textContent='Les % des objectifs doivent faire 100 %.';return;}
         const ts=/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(dt.value)?dt.value.slice(0,16):nowTs();
         const m=verdict(a.value,sd.get(),ts.slice(0,10));
-        const t=clean({ts,code:a.value,dir:sd.get(),px:e,sl:s,risk:R,tps,tech:tech.value,avis:av.value,macro:m.v,mts:m.d});
+        const t=clean({ts,code:a.value,dir:sd.get(),px:e,sl:s,risk:R,tps,tech:tech.value,avis:av.value,macro:m.v,mts:m.d,pil:pilAt(a.value,m.d)});
         if(!t){msg.textContent='Position incomplète.';return;}
         J.unshift(t);save();redraw();
         const v=MV[t.macro];msg.textContent='Enregistrée · '+v[0];msg.className='jmsg '+v[1];
@@ -955,9 +979,7 @@
       box.append(mc);
     });
 
-    dash.draw('jrlist',box=>{box.replaceChildren();
-      if(!J.length){box.append(div('mu','Aucune position pour l\'instant.'));return;}
-      J.slice().sort((x,y)=>y.ts.localeCompare(x.ts)).slice(0,300).forEach(t=>{
+    const mkCard=t=>{
         const c=div('jcard');const h=div('jh');
         const d=t.ts.slice(0,10),hm=t.ts.slice(11,16).replace(':','h');
         h.append(el('b',null,JA[t.code]),el('span',t.dir==='long'?'up':'dn',t.dir==='long'?'Achat':'Vente'),el('span','mu',dlabel(d)+' '+d.slice(0,4)+' · '+hm));
@@ -1000,20 +1022,77 @@
           m.addEventListener('click',()=>{ed.hidden=!ed.hidden;m.textContent=lab+(ed.hidden?' ▾':' ▴');m.setAttribute('aria-expanded',ed.hidden?'false':'true');});act.append(m);}
         const del=el('button','tb','Supprimer');del.type='button';let armed=false;
         del.addEventListener('click',()=>{if(!armed){armed=true;del.textContent='Confirmer la suppression';setTimeout(()=>{armed=false;del.textContent='Supprimer';},4000);return;}
-          J=J.filter(y=>y.id!==t.id);save();redraw();});
-        act.append(del);c.append(act,ed);box.append(c);});
+          (t.shots||[]).forEach(s=>IDB.del(s).catch(()=>{}));J=J.filter(y=>y.id!==t.id);save();redraw();});
+        act.append(del);c.append(act,ed);return c;};
+    dash.draw('jrlist',box=>{box.replaceChildren();
+      const op=J.filter(t=>t.r==null);
+      if(!op.length){box.append(div('mu','Aucune position ouverte.'));return;}
+      op.sort((x,y)=>y.ts.localeCompare(x.ts)).forEach(t=>box.append(mkCard(t)));
+    });
+
+    // ---------- trades clôturés : récap avec captures et macro ----------
+    const openDone=new Set();
+    const pilCols=t=>{const p=pilOf(t);const g={avec:[],neutre:[],contre:[]};if(!p)return null;
+      Object.keys(p).forEach(k=>{const m=(t.dir==='long'?1:-1)*p[k];g[m>=0.15?'avec':m<=-0.15?'contre':'neutre'].push(k);});return g;};
+    const fillDone=(body,t)=>{body.replaceChildren();
+      // macro à l'entrée
+      const mb=div('jmac');const g=pilCols(t);
+      mb.append(div('jkt','Macro au moment de l\'entrée'+(t.mts?' (relevé du '+dlabel(t.mts)+')':'')));
+      if(!g)mb.append(div('mu','Détail non disponible pour ce trade.'));
+      else{const cols=div('jmc');[['avec','Dans le sens du trade','up'],['neutre','Neutre','mu'],['contre','Contre le trade','dn']].forEach(([k,ti,cl])=>{
+        const c=div('jmcol');c.append(div('jmh '+cl,ti));if(!g[k].length)c.append(div('mu','—'));g[k].forEach(x=>c.append(div('jmi',x)));cols.append(c);});mb.append(cols);}
+      body.append(mb);
+      // captures
+      const cap=div('jcap');cap.append(div('jkt','Captures du graphique'));const gal=div('jgal');cap.append(gal);
+      (t.shots||[]).forEach(id=>{const f=div('jshot');const im=el('img');im.alt='Capture du trade '+JA[t.code];im.loading='lazy';
+        IDB.get(id).then(u=>{if(typeof u==='string'&&IMG_RE.test(u))im.src=u;else f.replaceChildren(div('mu','Capture introuvable sur cet appareil.'));}).catch(()=>{});
+        im.addEventListener('click',()=>f.classList.toggle('big'));
+        const rm=el('button','tb jrm','Retirer');rm.type='button';let armed=false;
+        rm.addEventListener('click',()=>{if(!armed){armed=true;rm.textContent='Confirmer';setTimeout(()=>{armed=false;rm.textContent='Retirer';},4000);return;}
+          const x=J.find(y=>y.id===t.id);if(!x)return;x.shots=x.shots.filter(s=>s!==id);save();IDB.del(id).catch(()=>{});dash.draw('jrdone');});
+        f.append(im,rm);gal.append(f);});
+      const add=el('label','tb jimp','Ajouter des captures');const fi=el('input');fi.type='file';fi.accept='image/*';fi.multiple=true;fi.hidden=true;add.append(fi);
+      const cm=el('span','mu');
+      fi.addEventListener('change',()=>{const fs=[...(fi.files||[])];fi.value='';const x=J.find(y=>y.id===t.id);if(!x||!fs.length)return;
+        const room=12-x.shots.length;if(room<=0){cm.textContent='12 captures au maximum par trade.';return;}cm.textContent='Ajout en cours…';
+        (async()=>{let n=0;for(const f of fs.slice(0,room)){try{const u=await shrink(f);const id=newId();await IDB.put(id,u);x.shots.push(id);n++;}catch(e){}}
+          save();dash.draw('jrdone');})().catch(()=>{cm.textContent='Ajout impossible sur ce navigateur.';});});
+      const ab=div('jbar');ab.append(add,cm);cap.append(ab);body.append(cap);
+      // récap écrit
+      const rc=div('jrec');rc.append(div('jkt','Récap du trade'));const ta=el('textarea');ta.rows=3;ta.maxLength=2000;ta.placeholder='Ce qui s\'est passé, ce que tu retiens (technique et macro)';ta.value=t.bilan||'';
+      const sb=el('button','tb','Enregistrer le récap');sb.type='button';const sm=el('span','mu');
+      sb.addEventListener('click',()=>{const x=J.find(y=>y.id===t.id);if(!x)return;x.bilan=str(ta.value,2000);save();sm.textContent='Enregistré.';});
+      rc.append(ta,sb,sm);body.append(rc);
+      // fiche complète (prix, objectifs, modifier le résultat, supprimer)
+      body.append(mkCard(t));};
+    dash.draw('jrdone',box=>{box.replaceChildren();
+      const cl=J.filter(t=>t.r!=null).sort((x,y)=>(y.cts||y.ts).localeCompare(x.cts||x.ts));
+      if(!cl.length){box.append(div('mu','Tes trades apparaîtront ici dès leur clôture.'));return;}
+      cl.forEach(t=>{const d=el('details','jdone');const s=el('summary');
+        const d0=t.cts||t.ts.slice(0,10);
+        s.append(el('span','mu',dlabel(d0)+' '+d0.slice(0,4)),el('b',null,JA[t.code]),el('span',t.dir==='long'?'up':'dn',t.dir==='long'?'Achat':'Vente'),
+          el('span','jv '+MV[t.macro][1],MV[t.macro][0]),el('span','mu',(t.shots||[]).length?(t.shots.length+' capture'+(t.shots.length>1?'s':'')):''),
+          el('span','jr '+(t.r>0?'up':t.r<0?'dn':'mu'),sgn(t.r,f2)+' R'));
+        const body=div('jdb');d.append(s,body);
+        d.addEventListener('toggle',()=>{if(d.open){openDone.add(t.id);fillDone(body,J.find(y=>y.id===t.id)||t);}else{openDone.delete(t.id);body.replaceChildren();}});
+        if(openDone.has(t.id))d.open=true;
+        box.append(d);});
     });
 
     // sauvegarde : export et import d'un fichier sur l'appareil
     const exp=document.getElementById('jr-exp'),imp=document.getElementById('jr-imp'),jm=document.getElementById('jr-msg');
-    if(exp)exp.addEventListener('click',()=>{try{const b=new Blob([JSON.stringify(J,null,1)],{type:'application/json'});const u=URL.createObjectURL(b);
-      const l=document.createElement('a');l.href=u;l.download='fractal-macro-journal-'+today()+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),2000);
-      jm.textContent='Sauvegarde téléchargée.';}catch(e){jm.textContent='Export impossible sur ce navigateur.';}});
+    if(exp)exp.addEventListener('click',async()=>{try{jm.textContent='Préparation…';const images={};
+      for(const t of J)for(const id of (t.shots||[])){try{const u=await IDB.get(id);if(typeof u==='string'&&IMG_RE.test(u))images[id]=u;}catch(e){}}
+      const b=new Blob([JSON.stringify({format:'fractal-macro-journal',v:2,trades:J,images})],{type:'application/json'});const u=URL.createObjectURL(b);
+      const l=document.createElement('a');l.href=u;l.download='fractal-macro-journal-'+today()+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+      jm.textContent='Sauvegarde téléchargée (captures comprises).';}catch(e){jm.textContent='Export impossible sur ce navigateur.';}});
     if(imp)imp.addEventListener('change',()=>{const f=imp.files&&imp.files[0];imp.value='';if(!f)return;
-      if(f.size>2e6){jm.textContent='Fichier trop gros.';return;}
-      f.text().then(s=>{let v;try{v=JSON.parse(s);}catch(e){jm.textContent='Fichier illisible.';return;}
-        if(!Array.isArray(v)){jm.textContent='Ce n\'est pas une sauvegarde du journal.';return;}
-        const rows=v.map(clean).filter(Boolean);const ids=new Set(J.map(x=>x.id));let n=0;
+      if(f.size>150e6){jm.textContent='Fichier trop gros.';return;}
+      f.text().then(async s=>{let v;try{v=JSON.parse(s);}catch(e){jm.textContent='Fichier illisible.';return;}
+        let arr=v,imgs={};if(v&&!Array.isArray(v)&&v.format==='fractal-macro-journal'&&Array.isArray(v.trades)){arr=v.trades;imgs=v.images&&typeof v.images==='object'?v.images:{};}
+        if(!Array.isArray(arr)){jm.textContent='Ce n\'est pas une sauvegarde du journal.';return;}
+        const rows=arr.map(clean).filter(Boolean);
+        for(const r of rows){const keep=[];for(const id of r.shots){const u=imgs[id];if(typeof u==='string'&&u.length<8e6&&IMG_RE.test(u)){try{await IDB.put(id,u);keep.push(id);}catch(e){}}else{try{if(typeof (await IDB.get(id))==='string')keep.push(id);}catch(e){}}}r.shots=keep;}const ids=new Set(J.map(x=>x.id));let n=0;
         rows.forEach(x=>{if(!ids.has(x.id)){J.push(x);ids.add(x.id);n++;}});J=J.slice(0,3000);save();redraw();
         jm.textContent=n+' position'+(n>1?'s':'')+' importée'+(n>1?'s':'')+(rows.length-n?' ('+(rows.length-n)+' déjà présente'+(rows.length-n>1?'s':'')+')':'')+'.';})
       .catch(()=>{jm.textContent='Lecture du fichier impossible.';});});

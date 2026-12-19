@@ -15,10 +15,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
-<script src="theme.js?v=20261216d"></script>
-<link rel="stylesheet" href="style.css?v=20261216d">
+<script src="theme.js?v=20261219a"></script>
+<link rel="stylesheet" href="style.css?v=20261219a">
 <script src="d3.min.js" defer></script>
-<script src="app.js?v=20261216d" defer></script>
+<script src="app.js?v=20261219a" defer></script>
 </head>
 <body>
 <div class="ft" id="terminal">
@@ -284,9 +284,11 @@
     <div class="grid2 jgrid">
       <div class="pn"><div class="pt"><b class="ttl">NOUVELLE POSITION</b> <span>la macro est relevée au moment où tu enregistres</span></div>
         <div class="pb"><p class="note top">Ton journal reste uniquement sur cet appareil, il n'est jamais envoyé en ligne. Pense à exporter une sauvegarde de temps en temps.</p><div data-draw="jrform"></div></div></div>
-      <div class="pn"><div class="pt"><b class="ttl">MES POSITIONS</b> <span>les plus récentes en haut</span></div>
+      <div class="pn"><div class="pt"><b class="ttl">POSITIONS OUVERTES</b> <span>les plus récentes en haut</span></div>
         <div class="pb"><div data-draw="jrlist"></div><div class="jbar"><button type="button" class="tb" id="jr-exp">Exporter une sauvegarde</button><label class="tb jimp">Importer une sauvegarde<input type="file" id="jr-imp" accept="application/json,.json" hidden></label><span class="mu" id="jr-msg"></span></div></div></div>
     </div>
+    <div class="pn"><div class="pt"><b class="ttl">TRADES CLÔTURÉS</b> <span>touche un trade pour voir ses captures, sa macro et ton récap</span></div>
+      <div class="pb"><div data-draw="jrdone"></div></div></div>
   </section>
 
   <section class="scr" id="lex" data-fn="lex" hidden>
